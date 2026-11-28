@@ -39,8 +39,7 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7 }: CrowdCanvasProps) => {
     // TWEEN FACTORIES
     const resetPeep = ({ stage, peep }: { stage: any; peep: any }) => {
       const direction = Math.random() > 0.5 ? 1 : -1;
-      const offsetY = 100 - 250 * gsap.parseEase("power2.in")(Math.random());
-      const startY = stage.height - peep.height + offsetY;
+      const startY = Math.max(10, stage.height - peep.height - 12);
       let startX: number;
       let endX: number;
 
@@ -245,6 +244,12 @@ const CrowdCanvas = ({ src, rows = 15, cols = 7 }: CrowdCanvasProps) => {
       stage.height = canvas.clientHeight;
       canvas.width = stage.width * devicePixelRatio;
       canvas.height = stage.height * devicePixelRatio;
+
+      const scale = Math.min(0.7, (stage.height - 24) / (img.naturalHeight / config.cols));
+      allPeeps.forEach((peep) => {
+        peep.width = peep.rect[2] * scale;
+        peep.height = peep.rect[3] * scale;
+      });
 
       crowd.forEach((peep) => {
         peep.walk.kill();

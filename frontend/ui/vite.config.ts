@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: { alias: { '@': resolve(__dirname, 'src') } },
   build: {
     outDir: '../vendor/skiper39',
-    emptyOutDir: true,
+    emptyOutDir: false,
     lib: {
       entry: resolve(__dirname, 'src/main.tsx'),
       name: 'FinFortifyFooter',
