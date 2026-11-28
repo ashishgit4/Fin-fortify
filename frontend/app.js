@@ -881,7 +881,12 @@ function initFileIngestion() {
 
         try {
             const res = await fetch(`${API_BASE}/ingest`, { method: "POST", body: formData });
-            const data = await res.json();
+            let data;
+            try {
+                data = await res.json();
+            } catch {
+                throw new Error(`Upload failed (HTTP ${res.status}).`);
+            }
 
             if (res.ok && data.status === "success") {
                 const s = data.summary;
@@ -898,8 +903,8 @@ function initFileIngestion() {
             } else {
                 throw new Error(data.detail || data.message || "Failed ingestion");
             }
-        } catch (_err) {
-            statusDiv.innerHTML = `<span class="text-danger">Ingestion failed. Verify CSV headers (Date, Type, Amount, Category, Description) and 100 MB limit.</span>`;
+        } catch (err) {
+            statusDiv.textContent = err.message || "Upload failed. Check that this is a valid CSV and try again.";
         } finally {
             fileInput.value = "";
         }
