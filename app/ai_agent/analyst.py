@@ -16,7 +16,7 @@ class AIFinancialAnalyst:
         cursor = conn.cursor()
         
         # Calculate cash balances
-        # Add initial $40,000 seed capital as baseline
+        # Add initial ₹40,000 seed capital as baseline
         initial_capital = 40000.0
         
         cursor.execute("SELECT SUM(amount) FROM transactions WHERE type = 'income'")
@@ -164,10 +164,10 @@ class AIFinancialAnalyst:
             runway_str = f"{kpis['runway']} months" if isinstance(kpis['runway'], (int, float)) else kpis['runway']
             return (
                 f"**[FinFortify AI CFO Agent]**\n\n"
-                f"Your current cash balance is **${kpis['current_cash']:,}** (including the ${kpis['initial_capital']:,} seed capital).\n"
-                f"With average monthly expenses of **${kpis['avg_monthly_expense']:,}** and a 3-month net cash flow of **${kpis['net_cash_flow_3m']:,}/month**:\n"
+                f"Your current cash balance is **₹{kpis['current_cash']:,}** (including the ₹{kpis['initial_capital']:,} seed capital).\n"
+                f"With average monthly expenses of **₹{kpis['avg_monthly_expense']:,}** and a 3-month net cash flow of **₹{kpis['net_cash_flow_3m']:,}/month**:\n"
                 f"- **Runway:** {runway_str}.\n"
-                f"- **Burn Rate:** ${kpis['burn_rate']:,}/month.\n\n"
+                f"- **Burn Rate:** ₹{kpis['burn_rate']:,}/month.\n\n"
                 f"**Recommendation:** " + 
                 ("You are currently cash-flow positive. This is highly secure and supports hiring the planned Financial Analyst." 
                  if kpis['burn_rate'] == 0 else "We recommend reducing non-essential cloud infrastructure costs by 15% immediately to expand your runway.")
@@ -176,12 +176,12 @@ class AIFinancialAnalyst:
         # 2. Cost reductions query
         elif any(w in msg_lower for w in ["reduzir", "despesa", "gasto", "cut", "reduce", "save", "expense"]):
             categories = cls._expense_categories()
-            category_text = ", ".join(f"{item['category']} (${item['total']:,.2f})" for item in categories)
+            category_text = ", ".join(f"{item['category']} (₹{item['total']:,.2f})" for item in categories)
             category_text = category_text or "No expense categories are available yet."
             descriptions = ", ".join(cls._expense_descriptions()) or "No descriptions are available yet."
             return (
                 f"**[FinFortify AI CFO Agent]**\n\n"
-                f"Total accumulated expenses stand at **${kpis['total_expense']:,}**.\n"
+                f"Total accumulated expenses stand at **₹{kpis['total_expense']:,}**.\n"
                 f"The largest recorded expense categories are **{category_text}**. Representative ledger descriptions include **{descriptions}**. These are ledger totals, not estimates.\n\n"
                 f"**Action Plan:**\n"
                 f"1. Review the largest category for contracts, renewals, and avoidable recurring costs.\n"
@@ -198,8 +198,8 @@ class AIFinancialAnalyst:
                 avg_expense = sum(item["expense"] for item in forecasts[:3]) / min(3, len(forecasts))
                 return (
                     f"**[FinFortify AI CFO Agent]**\n\n"
-                    f"The local Ridge Regression forecast's next projection ({next_period['month']}) is **${next_period['income']:,.2f} income** and **${next_period['expense']:,.2f} expenses**, for **${next_period['net']:,.2f} net cash flow**.\n"
-                    f"Across the next three projections, the average is **${avg_income:,.2f} income** and **${avg_expense:,.2f} expenses** per month.\n\n"
+                    f"The local Ridge Regression forecast's next projection ({next_period['month']}) is **₹{next_period['income']:,.2f} income** and **₹{next_period['expense']:,.2f} expenses**, for **₹{next_period['net']:,.2f} net cash flow**.\n"
+                    f"Across the next three projections, the average is **₹{avg_income:,.2f} income** and **₹{avg_expense:,.2f} expenses** per month.\n\n"
                     f"This is a model estimate based on the current ledger, not a guarantee. Confidence bounds are shown in the Forecast view."
                 )
             return (
@@ -212,7 +212,7 @@ class AIFinancialAnalyst:
             f"**[FinFortify AI CFO Agent]**\n\n"
             f"Hello! I am your virtual CFO. I monitor the FinFortify AI financial ledger and evaluate risks.\n"
             f"Here is a summary of your financial status:\n"
-            f"- **Net cash position:** ${kpis['current_cash']:,}\n"
+            f"- **Net cash position:** ₹{kpis['current_cash']:,}\n"
             f"- **Net Profit Margin:** {kpis['net_margin_percent']}%\n"
             f"- **Runway:** {kpis['runway']}\n\n"
             f"You can ask me questions such as:\n"

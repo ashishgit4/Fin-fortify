@@ -123,8 +123,8 @@ class ETLIngestor:
                 log_audit(
                     "WARNING", 
                     "ETL", 
-                    f"Anomaly flagged at line {row_num}: Highly unusual transaction amount ${amount:.2f}.",
-                    f"Value is {amount/avg_historical_amount:.1f}x higher than historical average of ${avg_historical_amount:.2f}. Category: {category}.",
+                    f"Anomaly flagged at line {row_num}: Highly unusual transaction amount ₹{amount:.2f}.",
+                    f"Value is {amount/avg_historical_amount:.1f}x higher than historical average of ₹{avg_historical_amount:.2f}. Category: {category}.",
                     conn=conn
                 )
             

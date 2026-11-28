@@ -59,7 +59,7 @@ def seed_database(conn):
     cursor = conn.cursor()
     
     # Financial data pattern (June 2025 to May 2026)
-    # Reflects the Business Plan baseline: ~$4,166/mo income, ~$1,666/mo expenses
+    # Synthetic INR demo baseline: ~₹4,166/mo income, ~₹1,666/mo expenses
     history = [
         # June 2025
         ("2025-06-05", "income", 5000.0, "Consulting project milestone - Client A", "Revenue"),

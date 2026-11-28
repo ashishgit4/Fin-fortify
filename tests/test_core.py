@@ -98,6 +98,7 @@ class TestAFISCore(unittest.TestCase):
         resp1 = AIFinancialAnalyst.answer_query("how is my cash health and runway?")
         self.assertIn("Runway", resp1)
         self.assertIn("CFO Agent", resp1)
+        self.assertIn("₹", resp1)
         
         resp2 = AIFinancialAnalyst.answer_query("what is the ML forecast?")
         self.assertIn("forecast", resp2)

@@ -1,6 +1,11 @@
 // FinFortify AI Client Logic — Stripe-Inspired UI, Chart.js & What-If Simulator
 
 const API_BASE = "/api";
+const inrFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inrWholeFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+function formatINR(value, whole = false) {
+    return (whole ? inrWholeFormatter : inrFormatter).format(Number(value) || 0);
+}
 
 // All text crossing the API boundary is untrusted, including audit messages.
 function escapeHTML(value) {
@@ -168,7 +173,7 @@ async function runProtectionAnalysis() {
         const score = scoreResponse.ok ? await scoreResponse.json() : null;
         document.getElementById("protection-score").textContent = score ? `${score.score}/100 · ${score.label}` : `${Math.max(0, 100 - Number(summaryData.weighted_gap_percent || 0)).toFixed(0)}% covered`;
         summary.innerHTML = `
-            <div class="protection-summary-metrics"><strong>$${Number(summaryData.total_uncovered_exposure || 0).toLocaleString()}</strong><span>estimated uncovered exposure</span></div>
+            <div class="protection-summary-metrics"><strong>${formatINR(summaryData.total_uncovered_exposure)}</strong><span>estimated uncovered exposure</span></div>
             <div class="protection-summary-metrics"><strong>${Number(summaryData.weighted_gap_percent || 0).toFixed(1)}%</strong><span>weighted coverage gap</span></div>
             ${score ? `<div class="protection-summary-metrics"><strong>${score.score}/100</strong><span>resilience score · ${escapeHTML(score.methodology)}</span></div>` : ""}
             <h4>Review first</h4>
@@ -194,7 +199,7 @@ async function runCrisisSimulation() {
         });
         if (!response.ok) throw new Error("Crisis simulation failed");
         const data = await response.json();
-        result.innerHTML = `<strong>Stressed monthly net: $${Number(data.stressed.monthly_net || 0).toLocaleString()}</strong><br><span>Cash difference at recovery: $${Number(data.impact.cash_difference_at_recovery || 0).toLocaleString()}</span><br><span class="text-small">${escapeHTML(data.disclaimer)}</span>`;
+        result.innerHTML = `<strong>Stressed monthly net: ${formatINR(data.stressed.monthly_net)}</strong><br><span>Cash difference at recovery: ${formatINR(data.impact.cash_difference_at_recovery)}</span><br><span class="text-small">${escapeHTML(data.disclaimer)}</span>`;
     } catch (_error) {
         result.textContent = "Unable to run stress test. Verify backend status.";
     }
@@ -284,24 +289,24 @@ function renderKPIs(kpis) {
     clearSkeletons();
 
     document.getElementById("kpi-cash").textContent =
-        `$${kpis.current_cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        formatINR(kpis.current_cash);
 
     document.getElementById("kpi-runway").textContent =
         typeof kpis.runway === 'number' ? `${kpis.runway} Months` : kpis.runway;
 
     document.getElementById("kpi-burnrate").textContent =
         kpis.burn_rate > 0
-            ? `Burn: $${kpis.burn_rate.toLocaleString('en-US')}/mo`
-            : `Cash Surplus: $${Math.abs(kpis.net_cash_flow_3m).toLocaleString('en-US')}/mo`;
+            ? `Burn: ${formatINR(kpis.burn_rate, true)}/mo`
+            : `Cash Surplus: ${formatINR(Math.abs(kpis.net_cash_flow_3m), true)}/mo`;
 
     document.getElementById("kpi-margin").textContent = `${kpis.net_margin_percent}%`;
     document.getElementById("kpi-netprofit").textContent =
-        `Net: $${kpis.net_profit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        `Net: ${formatINR(kpis.net_profit)}`;
 
     const cashflowEl = document.getElementById("kpi-cashflow");
     const cashflowLabelEl = document.getElementById("kpi-cashflow-label");
     const ncf = kpis.net_cash_flow_3m || 0;
-    cashflowEl.textContent = `${ncf >= 0 ? '+' : '-'}$${Math.abs(ncf).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    cashflowEl.textContent = `${ncf >= 0 ? '+' : '-'}${formatINR(Math.abs(ncf))}`;
     cashflowEl.style.color = ncf >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
     cashflowLabelEl.textContent = ncf >= 0 ? 'Monthly surplus' : 'Monthly deficit';
 }
@@ -328,7 +333,7 @@ function renderTransactions(transactions) {
             <td><span class="cat-pill">${escapeHTML(tx.category)}</span></td>
             <td>${escapeHTML(tx.description || '—')}</td>
             <td><span class="type-pill ${pillClass}">${escapeHTML(String(tx.type || '').toUpperCase())}</span></td>
-            <td class="text-right ${typeClass}"><strong>${prefix}$${Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+            <td class="text-right ${typeClass}"><strong>${prefix}${formatINR(tx.amount)}</strong></td>
         `;
         tbody.appendChild(row);
     });
@@ -512,7 +517,7 @@ function buildChart(historical, forecasts) {
                     callbacks: {
                         label: context => {
                             if (context.parsed.y === null) return null;
-                            return ` ${context.dataset.label}: $${context.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+                            return ` ${context.dataset.label}: ${formatINR(context.parsed.y)}`;
                         }
                     }
                 }
@@ -529,7 +534,7 @@ function buildChart(historical, forecasts) {
                     ticks: {
                         color: '#697386',
                         font: { size: 11 },
-                        callback: v => '$' + v.toLocaleString()
+                        callback: v => formatINR(v, true)
                     }
                 }
             }
@@ -611,7 +616,7 @@ async function runWhatIfSimulation() {
 
         const netImpact = (data.scenario || []).reduce((acc, m) => acc + m.net, 0);
         const prefix = netImpact >= 0 ? '+' : '-';
-        statusEl.textContent = `Simulated 12-month net: ${prefix}$${Math.abs(netImpact).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        statusEl.textContent = `Simulated 12-month net: ${prefix}${formatINR(Math.abs(netImpact))}`;
         statusEl.style.color = netImpact >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
     } catch (_err) {
         statusEl.textContent = "Simulation failed — verify backend status.";
@@ -687,7 +692,7 @@ function buildWhatIfChart(base, scenario) {
                     padding: 10,
                     cornerRadius: 8,
                     callbacks: {
-                        label: context => ` ${context.dataset.label}: $${context.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+                        label: context => ` ${context.dataset.label}: ${formatINR(context.parsed.y)}`
                     }
                 }
             },
@@ -703,7 +708,7 @@ function buildWhatIfChart(base, scenario) {
                     ticks: {
                         color: '#697386',
                         font: { size: 11 },
-                        callback: v => '$' + v.toLocaleString()
+                        callback: v => formatINR(v, true)
                     }
                 }
             }
