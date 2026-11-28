@@ -1,309 +1,114 @@
-# AFIS — AI-Powered Financial Intelligence System
+# FinFortify AI — Protect. Predict. Prosper.
 
-> **Local security verification build:** external AI is disabled regardless of
-> environment credentials, and the launcher does not read secret files. Charts
-> are served locally; external fonts/icons are omitted. The setup/LLM descriptions
-> below describe the original project, not approval to enable cloud services.
-> Use a fresh disposable synthetic database via `AFIS_DATABASE_PATH` for local
-> verification. Existing databases are not encrypted or sanitized by this patch.
-> Do not start the server until startup is separately approved.
+> **Open-source local-first financial intelligence platform** built on the [AFIS (AI Financial Intelligence System)](https://github.com/afild/AFIS) MIT codebase.
+>
+> **Local security verification build:** External AI is disabled regardless of environment credentials, and the launcher does not read secret files. Charts and icons are served locally with zero external CDN requests. Use a fresh disposable synthetic database via `AFIS_DATABASE_PATH` for verification.
 
-For the reviewed Python 3.13.2 environment, [requirements-local.lock](requirements-local.lock)
-records exact audited package versions (including audit tooling). The original
-minimum-version requirements remain unchanged; they are not a reproducible lock.
-Safe checks: `python -m pytest tests -q` and `node --test tests/frontend_security.cjs`.
-Tests generate synthetic records, isolate SQLite databases, and block network
-connections except Windows asyncio's internal loopback socketpair.
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-green.svg)](https://fastapi.tiangolo.com/)
 [![scikit-learn](https://img.shields.io/badge/scikit--learn-Ridge%20Regression-orange.svg)](https://scikit-learn.org/)
 [![NIST AI RMF](https://img.shields.io/badge/NIST%20AI%20RMF-1.0%20Aligned-blue.svg)](https://airc.nist.gov/RMF)
 
-> **A suite of open-source tools designed to empower Small and Medium Enterprises (SMEs) with AI-driven financial intelligence.**
+**FinFortify AI** empowers Small and Medium Enterprises (SMEs) with local-first financial intelligence. It ingests raw CSV transaction ledgers, applies Ridge Regression machine learning to project 12-month cash flow with 95% confidence bounds, simulates What-If revenue/expense scenarios in real time, and surfaces natural-language CFO insights with NIST AI RMF 1.0 governance auditing.
 
-AFIS is an open-source financial intelligence framework. It ingests raw transactional records, applies machine learning to project cash flow, and surfaces natural language interpretations through an interactive AI Financial Analyst — running entirely on the business owner's machine, with zero cloud dependency and no recurring subscription cost.
+- **Repository:** https://github.com/ashishgit4/FinFortify-AI
+- **Project Maintainer:** Ashish
+- **Original Upstream Attribution:** Built on **AFIS** (`Copyright (c) 2026 AFILD`), preserved under the [MIT License](LICENSE).
 
 ---
 
-## How It Works — Three Integrated Layers
+## Quickstart (Portable Windows Setup)
+
+1. Clone or copy the repository to your Windows machine:
+   ```powershell
+   git clone https://github.com/ashishgit4/FinFortify-AI.git
+   cd FinFortify-AI
+   ```
+2. Run **`SETUP.bat`** to create `.venv` and install all dependencies automatically.
+3. Run **`START.bat`** (or `.\.venv\Scripts\python.exe run.py`) to start the local server.
+4. Open **`http://127.0.0.1:8000/static/index.html`** (or `http://localhost:8000/`) in your browser.
+
+For full installation, manual commands, and troubleshooting instructions, see [SETUP_GUIDE.md](SETUP_GUIDE.md).
+
+---
+
+## Core Architecture — Three Integrated Layers
 
 ![AFIS Three-Layer Architecture](docs/images/three_layers.png)
 
 ### Layer 1 — Data Organization (ETL Ingestion)
+Receives CSV exports (`Date`, `Type`, `Amount`, `Category`, `Description`). Validates schema and calendar dates, detects duplicates and 10x statistical anomalies, logs governance events to the `audit_logs` table, and commits batches atomically to local SQLite (`afis_finance.db`).
 
-Receives CSV exports from any accounting system. Validates schema, normalizes dates and currency formats, detects duplicates and statistical anomalies, logs every action to a NIST-aligned governance audit trail, and writes clean records to a local SQLite database.
+### Layer 2 — Predictive Analytics (ML Forecasting + What-If Simulator)
+Trains `scikit-learn` Ridge Regression models with seasonality (`sin`/`cos`) and trend features on historical monthly aggregates to project 12-month revenue, expenses, and net cash flow with 95% confidence intervals. The interactive **What-If Scenario Simulator** models revenue/expense percentage adjustments in under 500ms.
 
-```
-Input:  QuickBooks export / Xero CSV / custom ledger
-Output: Structured transactions table — validated, deduplicated, audit-logged
-```
-
-### Layer 2 — Predictive Analytics (ML Forecasting + BI Dashboards)
-
-Trains Ridge regression models on the structured transaction history to produce 12-month projections of revenue, expenses, and net cash flow — each accompanied by 95% confidence intervals. Exposes burnrate, runway, net margin, and cash position via interactive Chart.js dashboards.
-
-```
-Input:  Structured financial database
-Output: 12-month cash flow forecast · burn rate · runway · confidence bounds
-```
-
-### Layer 3 — AI Interpretation (Financial Analyst Agent)
-
-Converts processed metrics into natural-language management narratives, flags financial red flags (low runway, negative margin, unusual burn), and provides actionable recommendations. Operates in two modes:
-
-- **LLM Mode**: powered by Anthropic Claude for context-aware narrative generation
-- **Offline Mode**: deterministic rule-based heuristics — no API key required
-
-```
-Input:  Computed KPIs and forecast results
-Output: Plain-English narrative · risk flags · strategic recommendations
-```
+### Layer 3 — AI CFO Agent (Offline Heuristics + Governance)
+Generates cash runway, burn rate, margin, and risk assessments locally via deterministic financial heuristics (`app/ai_agent/analyst.py` & `app/llm_client.py`) with zero paid API dependency.
 
 ---
 
-## Technical Architecture
-
-![AFIS System Architecture](docs/images/architecture.png)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Owner as Business Owner
-    participant FE as Frontend Dashboard (HTML/JS)
-    participant BE as FastAPI Backend (main.py)
-    participant ETL as ETL Ingestor (ingestor.py)
-    participant DB as SQLite DB (afis_finance.db)
-    participant ML as ML Forecaster (model.py)
-
-    Owner->>FE: Upload CSV Ledger
-    FE->>BE: POST /api/ingest (file)
-    BE->>ETL: Run Ingestion pipeline
-    ETL->>DB: Check duplicates / log audits
-    ETL->>DB: Insert validated transactions
-    BE->>ML: Retrain & Forecast
-    ML->>DB: Query historical data
-    ML->>ML: Train Ridge Regression model
-    ML->>DB: Clear & write new predictions
-    ML->>DB: Log ML model execution audit
-    BE-->>FE: Return Ingestion Summary
-    Note over FE,BE: Dynamic UI updates
-    FE->>BE: GET /api/kpis, /api/forecast, /api/nist-audit
-    BE->>DB: Fetch metrics & audit trail
-    DB-->>BE: Return data
-    BE-->>FE: Return JSON payloads
-    FE-->>Owner: Render updated charts & AI narratives
-```
-
-### REST API Surface
+## REST API Surface
 
 | Endpoint | Method | Description |
 |---|---|---|
-| `/api/ingest` | `POST` | Upload CSV ledger — triggers ETL pipeline and model retraining |
-| `/api/kpis` | `GET` | Current KPIs: cash balance, burn rate, runway, net margin |
-| `/api/forecast` | `GET` | 12-month ML projections with confidence intervals |
-| `/api/forecast/whatif` | `POST` | What-If Scenario Simulator for interactive revenue/expense modeling |
-| `/api/chat` | `POST` | Interactive query to the AI Financial Analyst |
+| `/` | `GET` | Redirects to the FinFortify AI Dashboard (`/static/index.html`) |
+| `/api/kpis` | `GET` | Current KPIs: cash balance, burn rate, runway, net profit margin |
+| `/api/transactions` | `GET` | Latest 100 transactions from SQLite |
+| `/api/ingest` | `POST` | Upload CSV ledger (<= 2 MB) — triggers ETL validation and model retraining |
+| `/api/forecast` | `GET` | 12-month Ridge Regression projections with confidence bounds |
+| `/api/forecast/whatif` | `POST` | Interactive What-If Scenario Simulator |
+| `/api/chat` | `POST` | Interactive query to the FinFortify AI CFO Agent |
 | `/api/nist-audit` | `GET` | NIST AI RMF 1.0 audit checklist and governance logs |
-| `/api/system/status` | `GET` | System status, AI mode (`llm` or `offline`), version |
-| `/api/system/health` | `GET` | Extended health metrics including LLM cache statistics |
-
-### Stack
-
-| Component | Technology |
-|---|---|
-| Backend | FastAPI (Python 3.10+) |
-| ML Forecasting | scikit-learn · Ridge Regression · NumPy · pandas |
-| Database | SQLite (zero-server, local-first) |
-| AI Narrative | Anthropic Claude (optional) · SQLite LLM Cache (24h TTL) · rule-based offline fallback |
-| Dashboard | HTML + CSS + JavaScript · Chart.js |
-| Testing | pytest · httpx |
-| Data format | CSV — compatible with QuickBooks, Xero, Wave exports |
+| `/api/system/status` | `GET` | System status, AI mode (`offline` / `llm`), version |
+| `/api/system/health` | `GET` | Extended health check including LLM cache statistics |
 
 ---
 
-## Key Design Decisions
+## Verification & Testing
 
-**Local-first, privacy by design.** All transaction data stays on the SME's machine. The optional LLM integration transmits only computed financial metrics to the API — never raw transaction records.
+```powershell
+# Python test suite (ETL, ML Forecast, What-If, API, Security, Cache, Token Harness)
+.\.venv\Scripts\python.exe -m pytest tests -q
 
-**Zero-server dependency.** SQLite requires no database server. The entire stack starts with a single command.
-
-**Works without an API key.** Every feature — ETL, forecasting, dashboards — operates in full in offline mode. The AI narrative layer degrades gracefully to deterministic heuristics.
-
-**Provider-agnostic LLM layer.** `app/llm_client.py` abstracts the AI provider. Anthropic Claude is the reference implementation; any provider can be substituted.
-
-**NIST AI RMF 1.0 alignment.** Every ETL action, model run, and AI interaction is logged to a persistent `audit_logs` table following NIST governance principles: validity, reliability, explainability, and human oversight.
-
----
-
-## Who Is This For?
-
-AFIS is built for owners and CFOs of small and medium enterprises who need financial intelligence without enterprise software costs — and for the accountants, bookkeepers, and BI consultants who serve them.
-
-**You do not need a data science background.** Export your ledger from QuickBooks or Xero, drop in the CSV, and run `python run.py`. AFIS handles schema validation, model training, and interpretation.
-
----
-
-## Quickstart
-
-```bash
-git clone https://github.com/afild/AFIS.git
-cd AFIS
-pip install -r requirements.txt
-python run.py
+# Frontend XSS & CSP security checks
+node --test tests/frontend_security.cjs
 ```
 
-Open `http://localhost:8000/static/index.html` in your browser.
-
-**Try it with sample data:** the system auto-seeds a synthetic 24-month transaction dataset (`data/examples/sample_sme_transactions.csv`) representing a fictional U.S. manufacturer — 421 transactions, ~$1.9M annual revenue, 9% net margin. The ML model trains on it immediately.
-
----
-
-## AI Analysis Modes
-
-**LLM Mode** — set the environment variable and restart:
-
-```bash
-# Linux/macOS
-export ANTHROPIC_API_KEY=your_key_here
-
-# Windows
-set ANTHROPIC_API_KEY=your_key_here
-
-python run.py
-```
-
-**Offline Mode** (default, no key required): rule-based financial heuristics generate structured analysis covering runway assessment, margin evaluation, and burn rate monitoring. All ETL, forecasting, and dashboard functionality is identical in both modes.
-
-Check which mode is active:
-
-```bash
-curl http://localhost:8000/api/system/status
-# {"status": "running", "ai_mode": "offline", "version": "1.0.0"}
-```
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.10 or higher
-- Git
-
-### Installation
-
-```bash
-# 1. Clone
-git clone https://github.com/afild/AFIS.git
-cd AFIS
-
-# 2. Create virtual environment
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-
-# 3. Install dependencies
-pip install -r requirements.txt
-
-# 4. (Optional) configure environment
-cp .env.example .env
-# Edit .env to add your ANTHROPIC_API_KEY if desired
-
-# 5. Launch
-python run.py
-```
-
-### Running Tests
-
-```bash
-pytest tests/ -v
-```
-
----
-
-## NIST AI RMF 1.0 Alignment
-
-| NIST Function | AFIS Implementation |
-|---|---|
-| **GOVERN** | MIT License · open audit logs · `CONTRIBUTING.md` · traceable decision logic |
-| **MAP** | Financial domain scoped to SME use cases · documented assumptions and limitations |
-| **MEASURE** | Automated pytest suite · model residuals computed per run · anomaly detection in ETL |
-| **MANAGE** | Offline fallback · duplicate/outlier flagging · `audit_logs` table · explainable Ridge model |
-
-The AI Financial Analyst sends only computed aggregate metrics to the LLM API — never raw transaction data. This is enforced at the `app/llm_client.py` layer.
+For Python 3.13.14, [requirements-local.lock](requirements-local.lock) records the audited exact package versions, while [requirements.txt](requirements.txt) defines minimum compatible versions for Python 3.10+.
 
 ---
 
 ## Repository Structure
 
 ```
-AFIS/
+FinFortify-AI/
 ├── app/
-│   ├── main.py                  ← FastAPI app · route registration · static serving
-│   ├── llm_client.py            ← Provider-agnostic LLM client (Claude + offline fallback)
-│   ├── ai_agent/
-│   │   └── analyst.py           ← KPI computation · health report · chat Q&A
-│   ├── database/
-│   │   ├── db_manager.py        ← SQLite connection · schema init · governance audit logging
-│   │   └── schema.sql           ← Tables: transactions · forecasts · audit_logs
-│   ├── etl/
-│   │   └── ingestor.py          ← CSV parsing · validation · duplicate detection · anomaly flagging
-│   └── forecasting/
-│       └── model.py             ← Ridge regression · 12-month projection · confidence intervals
-├── data/
-│   └── examples/
-│       ├── sample_sme_transactions.csv   ← 421-row synthetic dataset (24 months)
-│       └── README.md                     ← Column schema and usage instructions
-├── docs/
-│   ├── architecture.md          ← Detailed architecture and module responsibilities
-│   └── images/                  ← Architecture diagrams
-├── frontend/
-│   ├── index.html               ← Dark-mode glassmorphic dashboard
-│   ├── styles.css               ← CSS grid layout
-│   └── app.js                   ← Chart.js charts · API calls · chat interface
-├── tests/
-│   ├── conftest.py              ← Shared pytest fixtures
-│   ├── test_etl.py              ← ETL pipeline tests
-│   ├── test_forecast.py         ← ML forecasting tests
-│   ├── test_api.py              ← FastAPI endpoint tests
-│   ├── test_core.py             ← Integration tests
-│   ├── test_whatif.py           ← What-If simulator tests
-│   ├── test_llm_cache.py        ← SQLite cache tests
-│   └── test_token_harness.py    ← Token budget and PII guard tests
-├── .env.example                 ← Environment variable template
-├── CHANGELOG.md                 ← Full release history
-├── CONTRIBUTING.md              ← Contribution guide
-├── LICENSE                      ← MIT License
-├── requirements.txt
-└── run.py                       ← Single-command launcher with .env auto-load
+│   ├── main.py                  <- FastAPI app, security headers, static serving
+│   ├── security.py              <- Chunked request size guard
+│   ├── llm_client.py            <- Provider-agnostic LLM client + SQLite cache + offline heuristics
+│   ├── ai_agent/analyst.py      <- KPI calculation, risk advisory, CFO Q&A, NIST checklist
+│   ├── database/db_manager.py   <- SQLite connection, schema init, synthetic seed, audit logging
+│   ├── database/schema.sql      <- Tables: transactions, forecasts, audit_logs, llm_cache
+│   ├── etl/ingestor.py          <- CSV validation, deduplication, anomaly detection
+│   └── forecasting/model.py     <- Ridge Regression forecasting & What-If simulator
+├── data/examples/               <- Synthetic SME sample dataset
+├── docs/                        <- Architecture documentation & diagrams
+├── frontend/                    <- Stripe-inspired FinFortify AI dashboard (HTML/CSS/JS + local Chart.js)
+├── tests/                       <- pytest & Node.js security test suites
+├── .env.example                 <- Safe placeholder-only environment template
+├── LICENSE                      <- MIT License (Copyright (c) 2026 AFILD preserved)
+├── README.md                    <- Project overview
+├── SETUP.bat                    <- Automated Windows virtual environment & dependency setup
+├── START.bat                    <- Windows single-click application launcher
+├── SETUP_GUIDE.md               <- Complete Windows portable setup guide
+├── requirements.txt             <- Minimum dependency specifications (Python 3.10+)
+├── requirements-local.lock      <- Audited exact lock file (Python 3.13.14)
+└── run.py                       <- Local-only server launcher (127.0.0.1)
 ```
 
 ---
 
-## Contributing
+## License & Attribution
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines on reporting issues, submitting code, and contributing datasets.
-
-Areas where help is most needed:
-
-- ETL connectors for additional accounting formats (Xero XML, Wave CSV, FreshBooks)
-- Additional ML models for highly seasonal businesses (Prophet, LSTM)
-- Docker Compose setup for zero-dependency deployment
-- Localization for Spanish-speaking SME owners
-
----
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md) for the full release history.
-
-### Latest: v1.0.0
-
-- v1.0.0 Release: Otimização de Prompts (Strict JSON), LLM Cache (SQLite, 24h TTL), Token Budget Watcher, PII Guard e What-If Scenario Simulator.
-
----
-
-## License
-
-MIT License — see [LICENSE](LICENSE) for details. Free to use, adapt, and redistribute.
+MIT License — see [LICENSE](LICENSE) for full terms. Original AFIS framework copyright (`Copyright (c) 2026 AFILD`) and Chart.js MIT license (`frontend/vendor/Chart.js.LICENSE.md`) are preserved in full.

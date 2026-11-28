@@ -1,6 +1,6 @@
 import os
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -12,7 +12,7 @@ from app.forecasting.model import CashFlowForecaster
 from app.ai_agent.analyst import AIFinancialAnalyst
 from app.security import RequestSizeLimit
 
-app = FastAPI(title="AFIS Core Framework API", version="1.0.0")
+app = FastAPI(title="FinFortify AI — Financial Intelligence API", version="1.0.0")
 
 # Enable CORS for local testing
 app.add_middleware(
@@ -197,6 +197,12 @@ def system_health():
             "total_tokens_saved": total_tokens
         }
     }
+
+# Root redirect to the local dashboard
+@app.get("/", include_in_schema=False)
+def root_redirect():
+    return RedirectResponse(url="/static/index.html")
+
 
 # Mount Frontend static files
 frontend_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")

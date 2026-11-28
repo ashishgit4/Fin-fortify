@@ -113,7 +113,7 @@ class AIFinancialAnalyst:
             "ai_analysis": ai_analysis,
             # Legacy "narrative" field kept for backward compatibility with existing frontend
             "narrative": ai_analysis.get("summary", "") + " " + ai_analysis.get("risk", ""),
-            "analyst_signature": "AFIS Cognitive Analyst AI (NIST Safety ID: AFIS-AGENT-10)"
+            "analyst_signature": "FinFortify AI CFO Agent (Based on AFIS · NIST Safety ID: AFIS-AGENT-10)"
         }
         
         return report
@@ -132,7 +132,7 @@ class AIFinancialAnalyst:
         if any(w in msg_lower for w in ["runway", "caixa", "saude", "survival", "sobreviver", "money", "how long"]):
             runway_str = f"{kpis['runway']} months" if isinstance(kpis['runway'], (int, float)) else kpis['runway']
             return (
-                f"**[AFIS AI CFO Agent]**\n\n"
+                f"**[FinFortify AI CFO Agent]**\n\n"
                 f"Your current cash balance is **${kpis['current_cash']:,}** (including the ${kpis['initial_capital']:,} seed capital).\n"
                 f"With average monthly expenses of **${kpis['avg_monthly_expense']:,}** and a 3-month net cash flow of **${kpis['net_cash_flow_3m']:,}/month**:\n"
                 f"- **Runway:** {runway_str}.\n"
@@ -145,7 +145,7 @@ class AIFinancialAnalyst:
         # 2. Cost reductions query
         elif any(w in msg_lower for w in ["reduzir", "despesa", "gasto", "cut", "reduce", "save", "expense"]):
             return (
-                f"**[AFIS AI CFO Agent]**\n\n"
+                f"**[FinFortify AI CFO Agent]**\n\n"
                 f"Total accumulated expenses stand at **${kpis['total_expense']:,}**.\n"
                 f"An analysis of your categories shows that **Office rent** (${kpis['avg_monthly_expense']*0.6:.2f}/mo estimated) and **AWS cloud infrastructure** represent your largest cost drivers.\n\n"
                 f"**Action Plan:**\n"
@@ -157,16 +157,16 @@ class AIFinancialAnalyst:
         # 3. Forecast query
         elif any(w in msg_lower for w in ["previsao", "forecast", "predict", "ml", "machine learning", "futuro"]):
             return (
-                f"**[AFIS AI CFO Agent]**\n\n"
-                f"The AFIS Ridge Regression ML engine forecast predicts that your average monthly income for the next quarter will remain stable at approximately **$5,100.00**, while expenses will settle around **$1,650.00**.\n"
+                f"**[FinFortify AI CFO Agent]**\n\n"
+                f"The FinFortify AI Ridge Regression ML engine forecast predicts that your average monthly income for the next quarter will remain stable at approximately **$5,100.00**, while expenses will settle around **$1,650.00**.\n"
                 f"This yields a projected monthly net profit of **+$3,450.00**.\n\n"
                 f"**NIST RMF Note:** The predictive model operates with a 95% confidence boundary. Model drift checks are executed on every ETL batch upload to prevent algorithmic errors."
             )
             
         # Default response
         return (
-            f"**[AFIS AI CFO Agent]**\n\n"
-            f"Hello! I am your virtual CFO. I monitor the AFIS financial ledger and evaluate risks.\n"
+            f"**[FinFortify AI CFO Agent]**\n\n"
+            f"Hello! I am your virtual CFO. I monitor the FinFortify AI financial ledger and evaluate risks.\n"
             f"Here is a summary of your financial status:\n"
             f"- **Net cash position:** ${kpis['current_cash']:,}\n"
             f"- **Net Profit Margin:** {kpis['net_margin_percent']}%\n"
