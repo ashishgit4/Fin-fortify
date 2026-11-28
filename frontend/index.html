@@ -3,182 +3,312 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AFIS — AI Financial Intelligence System</title>
-    <meta name="description" content="AFIS: AI-powered financial intelligence for U.S. small businesses. Real-time cash flow analysis, ML forecasting, and IRS-aligned scenario simulation. 100% free and open-source.">
-    <meta property="og:title" content="AFIS — AI Financial Intelligence System">
-    <meta property="og:description" content="Open-source AI CFO for small businesses. ML forecasting, What-If simulator, NIST AI RMF compliant.">
+    <title>FinFortify AI — Protect. Predict. Prosper.</title>
+    <meta name="description" content="FinFortify AI: Protect. Predict. Prosper. Local-first AI financial intelligence for small businesses with ML cash flow forecasting, What-If simulation, and NIST AI RMF governance.">
+    <meta property="og:title" content="FinFortify AI — Protect. Predict. Prosper.">
+    <meta property="og:description" content="Open-source AI financial intelligence platform. ML forecasting, What-If scenario simulator, and NIST AI RMF 1.0 audit trail.">
     <meta property="og:type" content="website">
 
-    <!-- Modern Typography -->
-    
-    <!-- Icons -->
-    
-    <!-- Chart.js CDN -->
+    <!-- Local Chart.js (zero external CDN requests) -->
     <script src="vendor/chart.umd.min.js"></script>
-    
+
     <!-- Stylesheet -->
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" aria-hidden="true"></div>
+
     <div class="app-container">
-        
         <!-- SIDEBAR -->
-        <aside class="sidebar">
+        <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
             <div class="logo-container">
-                <i class="fa-solid fa-chart-line logo-icon"></i>
+                <div class="logo-mark" aria-hidden="true">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+                        <rect width="36" height="36" rx="9" fill="#0070BA"/>
+                        <path d="M18 7.5L26.5 11V17.5C26.5 22.8 22.9 27.3 18 28.8C13.1 27.3 9.5 22.8 9.5 17.5V11L18 7.5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+                        <path d="M13.5 19.5L16.5 16.5L19 18.7L22.8 14.5" stroke="#00D4B6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
                 <div class="logo-text">
-                    <span class="logo-title">AFIS</span>
-                    <span class="logo-subtitle">Financial Intelligence</span>
+                    <span class="logo-title">FinFortify AI</span>
+                    <span class="logo-subtitle">Protect. Predict. Prosper.</span>
                 </div>
             </div>
-            
+
+            <div class="nav-section-label">Workspace</div>
             <nav class="nav-menu">
-                <button class="nav-btn active" data-tab="dashboard" id="nav-dashboard">
-                    <i class="fa-solid fa-table-columns"></i> Dashboard
+                <button type="button" class="nav-btn active" data-tab="dashboard" id="nav-dashboard">
+                    <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                        <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                        <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+                    </svg>
+                    <span>Dashboard</span>
                 </button>
-                <button class="nav-btn" data-tab="chat" id="nav-chat">
-                    <i class="fa-solid fa-robot"></i> AI CFO Agent
+                <button type="button" class="nav-btn" data-tab="chat" id="nav-chat">
+                    <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                        <path d="M8 10h.01M12 10h.01M16 10h.01"/>
+                    </svg>
+                    <span>AI CFO Agent</span>
                 </button>
-                <button class="nav-btn" data-tab="audit" id="nav-audit">
-                    <i class="fa-solid fa-shield-halved"></i> NIST AI Audit &amp; ETL
+                <button type="button" class="nav-btn" data-tab="protection" id="nav-protection">
+                    <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M12 8v8M8 12h8"/>
+                    </svg>
+                    <span>Business Protection</span>
+                </button>
+                <button type="button" class="nav-btn" data-tab="audit" id="nav-audit">
+                    <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M9 12l2 2 4-4"/>
+                    </svg>
+                    <span>NIST AI Audit &amp; ETL</span>
                 </button>
             </nav>
-            
+
             <div class="sidebar-footer">
                 <div class="user-profile">
-                    <div class="avatar"><i class="fa-solid fa-user-tie"></i></div>
+                    <div class="avatar" aria-hidden="true">A</div>
                     <div class="user-info">
-                        <span class="username">Albert Oliveira</span>
-                        <span class="user-role">Founder &amp; CEO</span>
+                        <span class="username">Ashish</span>
+                        <span class="user-role">Project Maintainer</span>
                     </div>
                 </div>
-                <div class="license-tag">MIT Open-Source</div>
+                <div class="license-tag">MIT Open-Source · Built on AFIS</div>
             </div>
         </aside>
-        
+
         <!-- MAIN CONTENT -->
         <main class="main-content">
-            
             <!-- TOP BAR -->
             <header class="top-bar">
-                <div class="header-title">
-                    <h1 id="page-title">Executive Dashboard</h1>
-                    <p id="page-subtitle" class="text-secondary">Overview of historical accounts and ML cash projections.</p>
+                <div class="top-bar-left">
+                    <button type="button" class="mobile-menu-btn" id="btn-mobile-menu" aria-label="Toggle navigation menu">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <line x1="3" y1="6" x2="21" y2="6"/>
+                            <line x1="3" y1="12" x2="21" y2="12"/>
+                            <line x1="3" y1="18" x2="21" y2="18"/>
+                        </svg>
+                    </button>
+                    <div class="header-title">
+                        <div class="brand-breadcrumb">FinFortify AI <span aria-hidden="true">/</span> <span id="breadcrumb-section">Overview</span></div>
+                        <h1 id="page-title">Executive Dashboard</h1>
+                        <p id="page-subtitle" class="text-secondary">Overview of historical accounts and ML cash projections.</p>
+                    </div>
                 </div>
                 <div class="header-badges">
-                    <span class="badge badge-success"><i class="fa-solid fa-shield-check"></i> NIST AI RMF Aligned</span>
-                    <span class="badge badge-navy" id="version-badge">v2.0.0</span>
+                    <span class="badge badge-success">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            <path d="M9 12l2 2 4-4"/>
+                        </svg>
+                        NIST AI RMF Aligned
+                    </span>
+                    <span class="badge badge-navy" id="version-badge">
+                        <span class="status-dot" aria-hidden="true"></span>
+                        Local Mode · v1.0.0
+                    </span>
                 </div>
             </header>
-            
+
             <!-- TAB PANELS -->
             <div class="tab-content">
-                
                 <!-- TAB 1: DASHBOARD -->
                 <section id="tab-dashboard" class="tab-panel active">
-                    
+
+                    <!-- ERROR BANNER (hidden unless API fails) -->
+                    <div class="error-banner" id="dashboard-error" role="alert" hidden>
+                        <div class="error-banner-content">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/>
+                                <line x1="12" y1="8" x2="12" y2="12"/>
+                                <line x1="12" y1="16" x2="12.01" y2="16"/>
+                            </svg>
+                            <span id="dashboard-error-text">Unable to reach the FinFortify AI backend.</span>
+                        </div>
+                        <button type="button" class="btn btn-secondary btn-small" id="btn-retry-dashboard">Retry</button>
+                    </div>
+
                     <!-- KPI CARDS GRID (4 cards) -->
                     <div class="kpi-grid">
                         <div class="kpi-card animate-in" id="kpi-card-cash">
-                            <div class="kpi-icon icon-cash"><i class="fa-solid fa-wallet"></i></div>
-                            <div class="kpi-data">
+                            <div class="kpi-header">
                                 <span class="kpi-label">Current Cash Balance</span>
-                                <h3 class="kpi-value" id="kpi-cash">$0.00</h3>
-                                <span class="kpi-trend text-success"><i class="fa-solid fa-arrow-trend-up"></i> Incls. Seed Capital</span>
+                                <div class="kpi-icon icon-cash" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="2" y="5" width="20" height="14" rx="2"/>
+                                        <line x1="2" y1="10" x2="22" y2="10"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 class="kpi-value skeleton" id="kpi-cash">$0.00</h3>
+                                <span class="kpi-trend text-success">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
+                                        <polyline points="17 6 23 6 23 12"/>
+                                    </svg>
+                                    Includes seed capital
+                                </span>
                             </div>
                         </div>
+
                         <div class="kpi-card animate-in" id="kpi-card-runway">
-                            <div class="kpi-icon icon-runway"><i class="fa-solid fa-hourglass-half"></i></div>
-                            <div class="kpi-data">
+                            <div class="kpi-header">
                                 <span class="kpi-label">Cash Runway</span>
-                                <h3 class="kpi-value" id="kpi-runway">0.0 Months</h3>
+                                <div class="kpi-icon icon-runway" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <circle cx="12" cy="12" r="9"/>
+                                        <polyline points="12 7 12 12 15.5 14"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 class="kpi-value skeleton" id="kpi-runway">0.0 Months</h3>
                                 <span class="kpi-trend text-secondary" id="kpi-burnrate">Burn: $0/mo</span>
                             </div>
                         </div>
+
                         <div class="kpi-card animate-in" id="kpi-card-margin">
-                            <div class="kpi-icon icon-margin"><i class="fa-solid fa-chart-pie"></i></div>
-                            <div class="kpi-data">
+                            <div class="kpi-header">
                                 <span class="kpi-label">Net Profit Margin</span>
-                                <h3 class="kpi-value" id="kpi-margin">0.0%</h3>
+                                <div class="kpi-icon icon-margin" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+                                        <path d="M22 12A10 10 0 0 0 12 2v10z"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 class="kpi-value skeleton" id="kpi-margin">0.0%</h3>
                                 <span class="kpi-trend text-success" id="kpi-netprofit">Net: $0.00</span>
                             </div>
                         </div>
+
                         <div class="kpi-card animate-in" id="kpi-card-cashflow">
-                            <div class="kpi-icon icon-cashflow"><i class="fa-solid fa-arrows-up-down"></i></div>
-                            <div class="kpi-data">
+                            <div class="kpi-header">
                                 <span class="kpi-label">Net Cash Flow (3m avg)</span>
-                                <h3 class="kpi-value" id="kpi-cashflow">$0.00</h3>
+                                <div class="kpi-icon icon-cashflow" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="12" y1="1" x2="12" y2="23"/>
+                                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="kpi-data">
+                                <h3 class="kpi-value skeleton" id="kpi-cashflow">$0.00</h3>
                                 <span class="kpi-trend text-secondary" id="kpi-cashflow-label">Monthly avg</span>
                             </div>
                         </div>
                     </div>
-                    
+
                     <!-- WHAT-IF SIMULATOR PANEL -->
-                    <div class="whatif-panel animate-in">
+                    <div class="whatif-panel card-surface animate-in">
                         <div class="card-header">
                             <div>
-                                <h3><i class="fa-solid fa-flask-vial" style="margin-right:8px;"></i>What-If Scenario Simulator</h3>
-                                <p class="text-secondary text-small">Adjust revenue and expense deltas to simulate financial scenarios in real-time.</p>
+                                <h3>
+                                    <svg class="inline-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <line x1="4" y1="21" x2="4" y2="14"/>
+                                        <line x1="4" y1="10" x2="4" y2="3"/>
+                                        <line x1="12" y1="21" x2="12" y2="12"/>
+                                        <line x1="12" y1="8" x2="12" y2="3"/>
+                                        <line x1="20" y1="21" x2="20" y2="16"/>
+                                        <line x1="20" y1="12" x2="20" y2="3"/>
+                                        <line x1="1" y1="14" x2="7" y2="14"/>
+                                        <line x1="9" y1="8" x2="15" y2="8"/>
+                                        <line x1="17" y1="16" x2="23" y2="16"/>
+                                    </svg>
+                                    What-If Scenario Simulator
+                                </h3>
+                                <p class="text-secondary text-small">Adjust revenue and expense deltas to model 12-month cash flow outcomes in real time.</p>
                             </div>
-                            <span class="whatif-badge"><i class="fa-solid fa-bolt"></i> ML-Powered</span>
+                            <span class="whatif-badge">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                </svg>
+                                ML-Powered
+                            </span>
                         </div>
+
                         <div class="whatif-controls">
                             <div class="slider-group">
                                 <div class="slider-label">
-                                    Revenue Change
+                                    <label for="income-slider">Revenue Change</label>
                                     <span class="slider-value" id="income-delta-display">0%</span>
                                 </div>
-                                <input type="range" id="income-slider" class="whatif-slider"
-                                    min="-50" max="50" value="0" step="1">
+                                <input type="range" id="income-slider" class="whatif-slider" min="-50" max="50" value="0" step="1">
+                                <div class="slider-scale"><span>-50%</span><span>0%</span><span>+50%</span></div>
                             </div>
                             <div class="slider-group">
                                 <div class="slider-label">
-                                    Expense Change
+                                    <label for="expense-slider">Expense Change</label>
                                     <span class="slider-value" id="expense-delta-display">0%</span>
                                 </div>
-                                <input type="range" id="expense-slider" class="whatif-slider"
-                                    min="-50" max="50" value="0" step="1">
+                                <input type="range" id="expense-slider" class="whatif-slider" min="-50" max="50" value="0" step="1">
+                                <div class="slider-scale"><span>-50%</span><span>0%</span><span>+50%</span></div>
                             </div>
                         </div>
+
                         <div class="whatif-actions">
-                            <button class="btn btn-primary" id="btn-run-simulation">
-                                <i class="fa-solid fa-play"></i> Run Simulation
+                            <button type="button" class="btn btn-primary" id="btn-run-simulation">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                    <polygon points="6 4 20 12 6 20 6 4"/>
+                                </svg>
+                                Run Simulation
                             </button>
-                            <button class="btn btn-secondary btn-small" id="btn-reset-simulation">
-                                <i class="fa-solid fa-rotate-left"></i> Reset
+                            <button type="button" class="btn btn-secondary btn-small" id="btn-reset-simulation">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <polyline points="1 4 1 10 7 10"/>
+                                    <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                                </svg>
+                                Reset
                             </button>
-                            <span class="text-secondary text-small" id="whatif-status"></span>
+                            <span class="text-secondary text-small whatif-status-text" id="whatif-status"></span>
                         </div>
+
                         <div class="whatif-chart-wrapper">
                             <canvas id="whatifChart"></canvas>
                         </div>
                     </div>
-                    
+
                     <!-- ML FORECAST GRAPH CARD -->
-                    <div class="chart-container-card card-glass animate-in">
+                    <div class="chart-container-card card-surface animate-in">
                         <div class="card-header">
                             <div>
                                 <h3>ML Time-Series Forecasting</h3>
-                                <p class="text-secondary text-small">Ridge Regression projections with confidence intervals (next 12 months)</p>
+                                <p class="text-secondary text-small">Ridge Regression projections with 95% confidence bounds (next 12 months)</p>
                             </div>
                             <div class="chart-legend-labels">
-                                <span class="legend-item"><span class="dot dot-actual"></span> Actuals</span>
-                                <span class="legend-item"><span class="dot dot-predicted"></span> Predicted</span>
+                                <span class="legend-item"><span class="dot dot-income"></span> Income</span>
+                                <span class="legend-item"><span class="dot dot-expense"></span> Expense</span>
+                                <span class="legend-item"><span class="legend-dash"></span> Predicted</span>
                             </div>
                         </div>
                         <div class="chart-wrapper">
                             <canvas id="cashflowChart"></canvas>
                         </div>
                     </div>
-                    
-                    <!-- BOTTOM GRID: LEDGER AND STATS -->
+
+                    <!-- BOTTOM GRID: LEDGER AND ADVISORY -->
                     <div class="bottom-grid">
-                        
                         <!-- RECENT TRANSACTIONS -->
-                        <div class="card-glass flex-2">
+                        <div class="card-surface flex-2">
                             <div class="card-header">
-                                <h3>Recent Transactions</h3>
-                                <button class="btn btn-secondary btn-small" id="btn-refresh"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                                <div>
+                                    <h3>Recent Transactions</h3>
+                                    <p class="text-secondary text-small">Latest verified entries from your SQLite ledger</p>
+                                </div>
+                                <button type="button" class="btn btn-secondary btn-small" id="btn-refresh">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <polyline points="23 4 23 10 17 10"/>
+                                        <polyline points="1 20 1 14 7 14"/>
+                                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                                    </svg>
+                                    Refresh
+                                </button>
                             </div>
                             <div class="table-wrapper">
                                 <table class="table">
@@ -193,115 +323,204 @@
                                     </thead>
                                     <tbody id="transaction-rows">
                                         <tr>
-                                            <td colspan="5" class="text-center text-secondary">Loading transactions...</td>
+                                            <td colspan="5" class="text-center text-secondary state-cell">Loading transactions...</td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
                         </div>
-                        
+
                         <!-- ADVISORY CARD -->
-                        <div class="card-glass flex-1 alert-advisory-card">
+                        <div class="card-surface flex-1 alert-advisory-card">
                             <div class="card-header">
-                                <h3>CFO Risk Assessment</h3>
+                                <div>
+                                    <h3>CFO Risk Assessment</h3>
+                                    <p class="text-secondary text-small">Automated liquidity &amp; margin checks</p>
+                                </div>
                             </div>
                             <div class="advisory-body" id="advisory-container">
-                                <div class="loading-spinner"></div>
+                                <div class="loading-spinner" aria-label="Loading risk assessment"></div>
                             </div>
                         </div>
-                        
                     </div>
-                    
                 </section>
-                
+
                 <!-- TAB 2: AI CFO CHAT -->
                 <section id="tab-chat" class="tab-panel">
-                    <div class="chat-layout card-glass">
+                    <div class="chat-layout card-surface">
                         <div class="chat-header">
-                            <div class="bot-avatar"><i class="fa-solid fa-robot"></i></div>
+                            <div class="bot-avatar" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M12 2a2 2 0 0 1 2 2v2h4a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4V4a2 2 0 0 1 2-2z"/>
+                                    <circle cx="9" cy="12" r="1"/>
+                                    <circle cx="15" cy="12" r="1"/>
+                                    <path d="M9 16h6"/>
+                                </svg>
+                            </div>
                             <div>
-                                <h3>AFIS AI CFO Specialist</h3>
-                                <p class="text-secondary text-small"><span class="dot dot-online"></span> Virtual Analyst • Ready to audit ledger</p>
+                                <h3>FinFortify AI CFO Agent</h3>
+                                <p class="text-secondary text-small"><span class="dot dot-online" aria-hidden="true"></span> Virtual Financial Analyst · Ready to audit your ledger</p>
                             </div>
                         </div>
-                        
+
                         <!-- CHAT SCROLL AREA -->
                         <div class="chat-history" id="chat-history-box">
                             <div class="chat-message incoming">
-                                <div class="msg-bubble">
-                                    Hello! I am your virtual CFO AI. I have parsed the latest accounting ledger from SQLite and verified all governance parameters. Ask me anything about your current cash position, expense optimizations, or machine learning projections!
+                                <div class="msg-bubble">Hello! I am your FinFortify AI CFO Agent. I have parsed the latest accounting ledger from SQLite and verified all NIST governance parameters. Ask me about your cash runway, expense optimization, or ML cash flow projections.</div>
+                            </div>
+                        </div>
+
+                        <!-- QUICK PROMPT SUGGESTIONS -->
+                        <div class="quick-prompts">
+                            <button type="button" class="btn-prompt" id="prompt-runway">Check Runway</button>
+                            <button type="button" class="btn-prompt" id="prompt-expenses">Reduce Expenses</button>
+                            <button type="button" class="btn-prompt" id="prompt-forecast">Show ML Forecasts</button>
+                        </div>
+
+                        <!-- INPUT BOX -->
+                        <div class="chat-input-area">
+                            <input type="text" id="chat-input" placeholder="Ask about cash runway, burn rate, or 12-month forecasts..." aria-label="Chat message">
+                            <button type="button" class="btn btn-primary" id="btn-chat-send">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <line x1="22" y1="2" x2="11" y2="13"/>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+                                </svg>
+                                Send
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 3: BUSINESS PROTECTION -->
+                <section id="tab-protection" class="tab-panel">
+                    <div class="protection-intro card-surface">
+                        <div>
+                            <span class="eyebrow">Protect</span>
+                            <h2>Business Protection Workspace</h2>
+                            <p class="text-secondary">Use synthetic assumptions to explore coverage gaps and resilience. These are educational planning estimates, not insurance quotes.</p>
+                        </div>
+                        <div class="protection-score" id="protection-score">—</div>
+                    </div>
+                    <div class="protection-grid">
+                        <form class="card-surface protection-form" id="protection-form">
+                            <div class="card-header"><div><h3>Insurance Gap Analyzer</h3><p class="text-secondary text-small">Prefilled demo: electronics retailer</p></div></div>
+                            <label>Business type<input id="protection-business-type" value="Electronics retailer" maxlength="100"></label>
+                            <div class="form-two-col">
+                                <label>Assets<input id="protection-assets" type="number" min="0" value="100000"></label>
+                                <label>Inventory<input id="protection-inventory" type="number" min="0" value="250000"></label>
+                                <label>Equipment<input id="protection-equipment" type="number" min="0" value="75000"></label>
+                                <label>Monthly expenses<input id="protection-expenses" type="number" min="0" value="25000"></label>
+                                <label>Employees<input id="protection-employees" type="number" min="0" value="8"></label>
+                                <label>Interruption months<input id="protection-months" type="number" min="1" max="24" value="3"></label>
+                            </div>
+                            <label>Property coverage entered<input id="protection-property-cover" type="number" min="0" value="200000"></label>
+                            <button class="btn btn-primary" type="submit">Analyze protection gaps</button>
+                            <p class="text-small text-secondary" id="protection-status" aria-live="polite"></p>
+                        </form>
+                        <div class="card-surface">
+                            <div class="card-header"><div><h3>Coverage exposure</h3><p class="text-secondary text-small">Prioritized review actions from the entered assumptions</p></div></div>
+                            <div id="protection-summary" class="protection-summary"><p class="text-secondary">Run the analyzer to see results.</p></div>
+                        </div>
+                    </div>
+                    <div class="card-surface crisis-card">
+                        <div class="card-header"><div><h3>Financial Crisis Simulator</h3><p class="text-secondary text-small">Stress current ledger averages with a hypothetical shock.</p></div></div>
+                        <div class="crisis-controls">
+                            <label>Revenue drop %<input id="crisis-revenue-drop" type="number" min="0" max="100" value="30"></label>
+                            <label>Expense increase %<input id="crisis-expense-rise" type="number" min="0" max="1000" value="10"></label>
+                            <label>Recovery months<input id="crisis-months" type="number" min="1" max="24" value="6"></label>
+                            <button class="btn btn-secondary" id="btn-run-crisis" type="button">Run stress test</button>
+                        </div>
+                        <div id="crisis-result" class="crisis-result text-secondary" aria-live="polite">No scenario run yet.</div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: NIST AUDIT & ETL -->
+                <section id="tab-audit" class="tab-panel">
+                    <div class="audit-layout">
+                        <!-- UPLOAD CARD -->
+                        <div class="card-surface">
+                            <div class="card-header">
+                                <div>
+                                    <h3>Ingest Ledger (ETL Ingestor)</h3>
+                                    <p class="text-secondary text-small">Validate, deduplicate, and retrain forecasts from CSV exports</p>
+                                </div>
+                            </div>
+                            <div class="upload-area" id="drop-zone">
+                                <div class="upload-icon-wrap" aria-hidden="true">
+                                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                        <polyline points="14 2 14 8 20 8"/>
+                                        <line x1="12" y1="18" x2="12" y2="12"/>
+                                        <polyline points="9 15 12 12 15 15"/>
+                                    </svg>
+                                </div>
+                                <p class="upload-title">Drag and drop your transaction CSV here</p>
+                                <p class="text-secondary text-small">Maximum 2 MB · UTF-8 encoded CSV</p>
+                                <input type="file" id="file-input" accept=".csv" hidden>
+                                <button type="button" class="btn btn-primary" id="btn-upload-csv">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="17 8 12 3 7 8"/>
+                                        <line x1="12" y1="3" x2="12" y2="15"/>
+                                    </svg>
+                                    Upload CSV
+                                </button>
+                            </div>
+                            <div id="upload-status" class="upload-status" aria-live="polite"></div>
+
+                            <!-- Template guide -->
+                            <div class="template-guide text-small text-secondary">
+                                <p><strong>CSV Header format:</strong> <code>Date</code> (YYYY-MM-DD), <code>Type</code> (income/expense), <code>Amount</code>, <code>Category</code>, <code>Description</code></p>
+                                <a href="data:text/csv;charset=utf-8,Date,Type,Amount,Category,Description%0A2026-06-01,expense,150.50,Software,Monthly Cloud Subscription%0A2026-06-03,income,4500.00,Revenue,Client J Project Implementation" download="finfortify_sample_ledger.csv" class="link-download">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                                        <polyline points="7 10 12 15 17 10"/>
+                                        <line x1="12" y1="15" x2="12" y2="3"/>
+                                    </svg>
+                                    Download Sample CSV Template
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- NIST CHECKLIST -->
+                        <div class="card-surface">
+                            <div class="card-header">
+                                <div>
+                                    <h3>NIST AI RMF 1.0 Safety Check</h3>
+                                    <p class="text-secondary text-small">Governance controls across ingestion, modeling, and explainability</p>
+                                </div>
+                                <span class="badge badge-success">Standard Met</span>
+                            </div>
+                            <div class="nist-checklist" id="nist-grid">
+                                <div class="nist-card">
+                                    <div class="nist-name">Loading governance checks...</div>
                                 </div>
                             </div>
                         </div>
-                        
-                        <!-- QUICK PROMPT SUGGESTIONS -->
-                        <div class="quick-prompts">
-                            <button class="btn-prompt" id="prompt-runway">Check Runway</button>
-                            <button class="btn-prompt" id="prompt-expenses">Reduce Expenses</button>
-                            <button class="btn-prompt" id="prompt-forecast">Show ML Forecasts</button>
-                        </div>
-                        
-                        <!-- INPUT BOX -->
-                        <div class="chat-input-area">
-                            <input type="text" id="chat-input" placeholder="Type a message or click a suggestion...">
-                            <button class="btn btn-primary" id="btn-chat-send"><i class="fa-solid fa-paper-plane"></i> Send</button>
-                        </div>
-                    </div>
-                </section>
-                
-                <!-- TAB 3: NIST AUDIT & ETL -->
-                <section id="tab-audit" class="tab-panel">
-                    <div class="audit-layout">
-                        
-                        <!-- UPLOAD CARD -->
-                        <div class="card-glass">
-                            <div class="card-header">
-                                <h3>Ingest Ledger (ETL Ingestor)</h3>
-                            </div>
-                            <div class="upload-area" id="drop-zone">
-                                <i class="fa-solid fa-file-csv upload-icon"></i>
-                                <p>Drag and drop your transaction CSV here, or click to browse</p>
-                                <input type="file" id="file-input" accept=".csv" style="display:none">
-                                <button class="btn btn-primary" id="btn-upload-csv"><i class="fa-solid fa-upload"></i> Upload CSV</button>
-                            </div>
-                            <div id="upload-status" class="upload-status"></div>
-                            
-                            <!-- Template guide -->
-                            <div class="template-guide text-small text-secondary">
-                                <p><strong>CSV Header format:</strong> Date (YYYY-MM-DD), Type (income/expense), Amount, Category, Description</p>
-                                <a href="data:text/csv;charset=utf-8,Date,Type,Amount,Category,Description%0A2026-06-01,expense,150.50,Software,Monthly Cloud Subscription%0A2026-06-03,income,4500.00,Revenue,Client J Project Implementation" download="afis_sample_ledger.csv" class="link-download"><i class="fa-solid fa-download"></i> Download Sample CSV Template</a>
-                            </div>
-                        </div>
-                        
-                        <!-- NIST CHECKLIST -->
-                        <div class="card-glass">
-                            <div class="card-header">
-                                <h3>NIST AI RMF 1.0 Safety Check</h3>
-                                <span class="badge badge-success"><i class="fa-solid fa-circle-check"></i> Standard Met</span>
-                            </div>
-                            <div class="nist-checklist" id="nist-grid">
-                                <!-- NIST check cards loaded dynamically -->
-                            </div>
-                        </div>
-                        
+
                         <!-- SYSTEM LOGS -->
-                        <div class="card-glass">
+                        <div class="card-surface audit-logs-card">
                             <div class="card-header">
-                                <h3>NIST Governance Audit Trail</h3>
+                                <div>
+                                    <h3>NIST Governance Audit Trail</h3>
+                                    <p class="text-secondary text-small">Immutable event log for ETL runs, ML training, and model audits</p>
+                                </div>
                             </div>
                             <div class="logs-console" id="logs-console-box">
-                                <div class="log-line text-secondary">Loading audit logs...</div>
+                                <div class="log-line">Loading audit logs...</div>
                             </div>
                         </div>
-                        
                     </div>
                 </section>
-                
             </div>
+            <footer class="site-footer" aria-label="FinFortify footer">
+                <div><strong>FinFortify AI</strong><span>Protect. Predict. Prosper.</span></div>
+                <div class="footer-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
+                <small>Local-first · Synthetic data · MIT / AFIS attribution preserved</small>
+            </footer>
         </main>
     </div>
-    
-    <!-- Script -->
+
     <script src="app.js"></script>
 </body>
 </html>

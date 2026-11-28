@@ -1,6 +1,6 @@
 import os
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -11,25 +11,31 @@ from app.etl.ingestor import ETLIngestor
 from app.forecasting.model import CashFlowForecaster
 from app.ai_agent.analyst import AIFinancialAnalyst
 from app.security import RequestSizeLimit
+from app.protection import analyze_insurance_gap, calculate_protection_score, simulate_crisis
 
-app = FastAPI(title="AFIS Core Framework API", version="1.0.0")
+app = FastAPI(title="FinFortify AI — Financial Intelligence API", version="1.0.0")
 
 # Enable CORS for local testing
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:8000", "http://localhost:8000"],
+    allow_origin_regex=r"https?://(127\.0\.0\.1|localhost)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+allowed_hosts = ["127.0.0.1", "localhost"]
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    allowed_hosts.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 app.add_middleware(RequestSizeLimit)
 
 
 @app.middleware("http")
 async def local_browser_guard(request: Request, call_next):
     origin = request.headers.get("origin")
-    if (origin is not None and origin not in {"http://127.0.0.1:8000", "http://localhost:8000"}) or request.headers.get("sec-fetch-site") == "cross-site":
+    local_origin = origin is None or origin.startswith("http://127.0.0.1:") or origin.startswith("http://localhost:")
+    if (not local_origin) or (request.headers.get("sec-fetch-site") == "cross-site" and origin is None):
         return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
     if request.method == "POST":
         try:
@@ -55,6 +61,31 @@ class ChatRequest(BaseModel):
 class WhatIfRequest(BaseModel):
     income_delta_pct: float = Field(default=0.0, ge=-100, le=1000, allow_inf_nan=False)
     expense_delta_pct: float = Field(default=0.0, ge=-100, le=1000, allow_inf_nan=False)
+
+
+class InsuranceGapRequest(BaseModel):
+    business_type: str = Field(default="Small business", max_length=100)
+    asset_value: float = Field(default=0.0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    inventory_value: float = Field(default=0.0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    equipment_value: float = Field(default=0.0, ge=0, le=1_000_000_000, allow_inf_nan=False)
+    monthly_operating_expenses: float = Field(default=0.0, ge=0, le=100_000_000, allow_inf_nan=False)
+    employee_count: int = Field(default=0, ge=0, le=1_000_000)
+    interruption_months: int = Field(default=3, ge=1, le=24)
+    coverages: dict[str, float] = Field(default_factory=dict)
+    deductibles: dict[str, float] = Field(default_factory=dict)
+
+
+class ProtectionScoreRequest(BaseModel):
+    gap_percent: float = Field(ge=0, le=100, allow_inf_nan=False)
+    runway_months: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
+    cash_reserve: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
+    monthly_expenses: float = Field(ge=0, le=100_000_000, allow_inf_nan=False)
+
+
+class CrisisRequest(BaseModel):
+    revenue_drop_percent: float = Field(default=30.0, ge=0, le=100, allow_inf_nan=False)
+    expense_increase_percent: float = Field(default=10.0, ge=0, le=1_000, allow_inf_nan=False)
+    recovery_months: int = Field(default=6, ge=1, le=24)
 
 @app.get("/api/kpis")
 def get_kpis():
@@ -129,6 +160,41 @@ def get_whatif_forecast(payload: WhatIfRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail="Operation failed.")
 
+
+@app.post("/api/protection/insurance-gap")
+def insurance_gap(payload: InsuranceGapRequest):
+    """Calculate transparent, educational coverage-gap estimates."""
+    try:
+        return analyze_insurance_gap(**payload.model_dump())
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="Invalid protection analysis input.")
+
+
+@app.post("/api/protection/score")
+def protection_score(payload: ProtectionScoreRequest):
+    """Calculate a resilience score from coverage and liquidity inputs."""
+    try:
+        return calculate_protection_score(**payload.model_dump())
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="Invalid protection score input.")
+
+
+@app.post("/api/protection/crisis")
+def crisis_simulation(payload: CrisisRequest):
+    """Run a hypothetical revenue/expense stress scenario using current KPIs."""
+    try:
+        kpis = AIFinancialAnalyst.calculate_kpis()
+        monthly_income = kpis["total_income"] / max(1, 12)
+        monthly_expenses = kpis["total_expense"] / max(1, 12)
+        return simulate_crisis(
+            monthly_income=monthly_income,
+            monthly_expenses=monthly_expenses,
+            current_cash=kpis["current_cash"],
+            **payload.model_dump(),
+        )
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="Invalid crisis simulation input.")
+
 @app.post("/api/chat")
 def chat_with_analyst(payload: ChatRequest):
     """Chat with the AI Financial Analyst virtual CFO."""
@@ -197,6 +263,12 @@ def system_health():
             "total_tokens_saved": total_tokens
         }
     }
+
+# Root redirect to the local dashboard
+@app.get("/", include_in_schema=False)
+def root_redirect():
+    return RedirectResponse(url="/static/index.html")
+
 
 # Mount Frontend static files
 frontend_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "frontend")
