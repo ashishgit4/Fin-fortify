@@ -10,6 +10,7 @@ venv/
 env/
 *.egg-info/
 dist/
+frontend/ui/node_modules/
 build/
 .DS_Store
 *.sqlite3

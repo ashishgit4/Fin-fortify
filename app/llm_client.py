@@ -220,7 +220,7 @@ def _rule_based_narrative(metrics: dict) -> dict:
     elif runway < 3:
         summary = (
             f"CRITICAL: Cash runway is {runway:.1f} months — immediate intervention required. "
-            f"Current cash balance of ${current_cash:,.0f} is critically low."
+            f"Current cash balance of ₹{current_cash:,.0f} is critically low."
         )
     elif runway < 12:
         summary = (
@@ -237,7 +237,7 @@ def _rule_based_narrative(metrics: dict) -> dict:
     if isinstance(net_margin, (int, float)) and net_margin < 0:
         risk = f"Negative net margin ({net_margin:.1f}%) indicates expenses exceed revenue — unsustainable without immediate cost correction."
     elif isinstance(burn_rate, (int, float)) and burn_rate > 0:
-        risk = f"Monthly burn rate of ${burn_rate:,.0f} will deplete reserves if revenue growth stalls or client churn increases."
+        risk = f"Monthly burn rate of ₹{burn_rate:,.0f} will deplete reserves if revenue growth stalls or client churn increases."
     else:
         risk = "Primary risk is client concentration — revenue appears dependent on a limited number of accounts."
 

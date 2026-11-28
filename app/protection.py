@@ -123,8 +123,8 @@ def analyze_insurance_gap(
         "business_type": business_type.strip() or "Small business",
         "assumptions": {
             "interruption_months": months,
-            "cyber_formula": "2 months of operating expenses + $1,000 per employee",
-            "liability_formula": "3 months of operating expenses + $2,500 per employee",
+            "cyber_formula": "2 months of operating expenses + ₹1,000 per employee",
+            "liability_formula": "3 months of operating expenses + ₹2,500 per employee",
             "disclaimer": "Illustrative planning estimate; not a guaranteed insurance payout or professional advice.",
         },
         "risks": risks,

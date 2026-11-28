@@ -1,6 +1,11 @@
 // FinFortify AI Client Logic — Stripe-Inspired UI, Chart.js & What-If Simulator
 
 const API_BASE = "/api";
+const inrFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inrWholeFormatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+function formatINR(value, whole = false) {
+    return (whole ? inrWholeFormatter : inrFormatter).format(Number(value) || 0);
+}
 
 // All text crossing the API boundary is untrusted, including audit messages.
 function escapeHTML(value) {
@@ -23,6 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initFileIngestion();
     initWhatIfSliders();
     initProtectionWorkspace();
+    window.addEventListener('focus', fetchDashboardData);
 
     document.getElementById('btn-run-simulation').addEventListener('click', runWhatIfSimulation);
     document.getElementById('btn-reset-simulation').addEventListener('click', resetWhatIf);
@@ -128,8 +134,22 @@ function initProtectionWorkspace() {
 }
 
 function numberValue(id) {
-    const value = Number(document.getElementById(id)?.value || 0);
-    return Number.isFinite(value) ? Math.max(0, value) : 0;
+    const input = document.getElementById(id);
+    const value = Number(input?.value);
+    if (!input || input.value.trim() === '' || !Number.isFinite(value) || value < 0 || !input.checkValidity()) {
+        throw new Error('Enter a valid value for ' + (input?.labels?.[0]?.textContent || id));
+    }
+    return value;
+}
+
+async function apiData(response) {
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+        const detail = data?.detail;
+        throw new Error(Array.isArray(detail) ? detail.map(item => `${item.loc.join('.')}: ${item.msg}`).join('; ') : detail || `API request failed (HTTP ${response.status}).`);
+    }
+    if (data === null) throw new Error('API returned an invalid response.');
+    return data;
 }
 
 async function runProtectionAnalysis() {
@@ -151,11 +171,10 @@ async function runProtectionAnalysis() {
         const response = await fetch(`${API_BASE}/protection/insurance-gap`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
         });
-        if (!response.ok) throw new Error("Protection analysis failed");
-        const data = await response.json();
+        const data = await apiData(response);
         const summaryData = data.summary || {};
         const kpiResponse = await fetch(`${API_BASE}/kpis`);
-        const kpis = kpiResponse.ok ? await kpiResponse.json() : {};
+        const kpis = await apiData(kpiResponse);
         const scoreResponse = await fetch(`${API_BASE}/protection/score`, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -165,18 +184,18 @@ async function runProtectionAnalysis() {
                 monthly_expenses: Number(kpis.avg_monthly_expense || 0)
             })
         });
-        const score = scoreResponse.ok ? await scoreResponse.json() : null;
+        const score = await apiData(scoreResponse);
         document.getElementById("protection-score").textContent = score ? `${score.score}/100 · ${score.label}` : `${Math.max(0, 100 - Number(summaryData.weighted_gap_percent || 0)).toFixed(0)}% covered`;
         summary.innerHTML = `
-            <div class="protection-summary-metrics"><strong>$${Number(summaryData.total_uncovered_exposure || 0).toLocaleString()}</strong><span>estimated uncovered exposure</span></div>
+            <div class="protection-summary-metrics"><strong>${formatINR(summaryData.total_uncovered_exposure)}</strong><span>estimated uncovered exposure</span></div>
             <div class="protection-summary-metrics"><strong>${Number(summaryData.weighted_gap_percent || 0).toFixed(1)}%</strong><span>weighted coverage gap</span></div>
             ${score ? `<div class="protection-summary-metrics"><strong>${score.score}/100</strong><span>resilience score · ${escapeHTML(score.methodology)}</span></div>` : ""}
             <h4>Review first</h4>
             <ul>${(summaryData.review_priority || []).map(item => `<li>${escapeHTML(item)}</li>`).join("") || "<li>No uncovered exposure entered.</li>"}</ul>
             <p class="text-small text-secondary">${escapeHTML(data.assumptions?.disclaimer || "Illustrative estimate only.")}</p>`;
         if (status) status.textContent = "Analysis updated from your synthetic assumptions.";
-    } catch (_error) {
-        if (status) status.textContent = "Unable to calculate protection gaps. Verify backend status.";
+    } catch (error) {
+        if (status) status.textContent = error.message;
     }
 }
 
@@ -192,11 +211,10 @@ async function runCrisisSimulation() {
                 recovery_months: Math.round(numberValue("crisis-months"))
             })
         });
-        if (!response.ok) throw new Error("Crisis simulation failed");
-        const data = await response.json();
-        result.innerHTML = `<strong>Stressed monthly net: $${Number(data.stressed.monthly_net || 0).toLocaleString()}</strong><br><span>Cash difference at recovery: $${Number(data.impact.cash_difference_at_recovery || 0).toLocaleString()}</span><br><span class="text-small">${escapeHTML(data.disclaimer)}</span>`;
-    } catch (_error) {
-        result.textContent = "Unable to run stress test. Verify backend status.";
+        const data = await apiData(response);
+        result.innerHTML = `<strong>Stressed monthly net: ${formatINR(data.stressed.monthly_net)}</strong><br><span>Cash difference at recovery: ${formatINR(data.impact.cash_difference_at_recovery)}</span><br><span class="text-small">${escapeHTML(data.disclaimer)}</span>`;
+    } catch (error) {
+        result.textContent = error.message;
     }
 }
 
@@ -231,13 +249,14 @@ async function fetchDashboardData() {
     if (errorBanner) errorBanner.hidden = true;
 
     try {
-        const [kpisRes, txRes, forecastRes] = await Promise.all([
+        const [kpisRes, txRes, forecastRes, historyRes] = await Promise.all([
             fetch(`${API_BASE}/kpis`),
             fetch(`${API_BASE}/transactions`),
-            fetch(`${API_BASE}/forecast`)
+            fetch(`${API_BASE}/forecast`),
+            fetch(`${API_BASE}/transactions/monthly`)
         ]);
 
-        if (!kpisRes.ok || !txRes.ok || !forecastRes.ok) {
+        if (!kpisRes.ok || !txRes.ok || !forecastRes.ok || !historyRes.ok) {
             throw new Error("Backend API returned a non-200 response.");
         }
 
@@ -252,7 +271,7 @@ async function fetchDashboardData() {
         renderAdvisory(kpis);
 
         _baseForecastCache = forecasts;
-        buildChart(transactions, forecasts);
+        buildChart(await apiData(historyRes), forecasts);
         buildWhatIfChart(forecasts, forecasts);
     } catch (err) {
         console.error("Failed to load dashboard data:", err);
@@ -282,26 +301,27 @@ function clearSkeletons() {
 // ─── RENDER KPIs (4 cards) ───────────────────────────────────────────────────
 function renderKPIs(kpis) {
     clearSkeletons();
+    document.getElementById('kpi-cashflow').title = kpis.cash_flow_period || '';
 
     document.getElementById("kpi-cash").textContent =
-        `$${kpis.current_cash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        formatINR(kpis.current_cash);
 
     document.getElementById("kpi-runway").textContent =
         typeof kpis.runway === 'number' ? `${kpis.runway} Months` : kpis.runway;
 
     document.getElementById("kpi-burnrate").textContent =
         kpis.burn_rate > 0
-            ? `Burn: $${kpis.burn_rate.toLocaleString('en-US')}/mo`
-            : `Cash Surplus: $${Math.abs(kpis.net_cash_flow_3m).toLocaleString('en-US')}/mo`;
+            ? `Burn: ${formatINR(kpis.burn_rate, true)}/mo`
+            : `Cash Surplus: ${formatINR(Math.abs(kpis.net_cash_flow_3m), true)}/mo`;
 
     document.getElementById("kpi-margin").textContent = `${kpis.net_margin_percent}%`;
     document.getElementById("kpi-netprofit").textContent =
-        `Net: $${kpis.net_profit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        `Net: ${formatINR(kpis.net_profit)}`;
 
     const cashflowEl = document.getElementById("kpi-cashflow");
     const cashflowLabelEl = document.getElementById("kpi-cashflow-label");
     const ncf = kpis.net_cash_flow_3m || 0;
-    cashflowEl.textContent = `${ncf >= 0 ? '+' : '-'}$${Math.abs(ncf).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    cashflowEl.textContent = `${ncf >= 0 ? '+' : '-'}${formatINR(Math.abs(ncf))}`;
     cashflowEl.style.color = ncf >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
     cashflowLabelEl.textContent = ncf >= 0 ? 'Monthly surplus' : 'Monthly deficit';
 }
@@ -328,7 +348,7 @@ function renderTransactions(transactions) {
             <td><span class="cat-pill">${escapeHTML(tx.category)}</span></td>
             <td>${escapeHTML(tx.description || '—')}</td>
             <td><span class="type-pill ${pillClass}">${escapeHTML(String(tx.type || '').toUpperCase())}</span></td>
-            <td class="text-right ${typeClass}"><strong>${prefix}$${Number(tx.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></td>
+            <td class="text-right ${typeClass}"><strong>${prefix}${formatINR(tx.amount)}</strong></td>
         `;
         tbody.appendChild(row);
     });
@@ -368,7 +388,7 @@ function renderAdvisory(kpis) {
         items.push({
             type: "green",
             icon: iconCheck,
-            text: `**Cash Flow Positive:** Net income is positive. Runway is infinite under stable operations.`
+            text: `**No recent net burn:** The trailing three-month ledger has no net outflow. This does not guarantee future liquidity.`
         });
     }
 
@@ -512,7 +532,7 @@ function buildChart(historical, forecasts) {
                     callbacks: {
                         label: context => {
                             if (context.parsed.y === null) return null;
-                            return ` ${context.dataset.label}: $${context.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+                            return ` ${context.dataset.label}: ${formatINR(context.parsed.y)}`;
                         }
                     }
                 }
@@ -529,7 +549,7 @@ function buildChart(historical, forecasts) {
                     ticks: {
                         color: '#697386',
                         font: { size: 11 },
-                        callback: v => '$' + v.toLocaleString()
+                        callback: v => formatINR(v, true)
                     }
                 }
             }
@@ -554,8 +574,7 @@ function initWhatIfSliders() {
 
     function updateDisplay(slider, displayEl) {
         const val = parseFloat(slider.value);
-        const prefix = val > 0 ? '+' : '';
-        displayEl.textContent = `${prefix}${val}%`;
+        displayEl.value = String(val);
         displayEl.className = 'slider-value' + (val < 0 ? ' negative' : val > 0 ? ' positive' : '');
         updateSliderTrack(slider);
     }
@@ -574,6 +593,19 @@ function initWhatIfSliders() {
 
     updateSliderTrack(incomeSlider);
     updateSliderTrack(expenseSlider);
+
+    [[incomeSlider, incomeDisplay], [expenseSlider, expenseDisplay]].forEach(([slider, field]) => {
+        field.addEventListener("input", () => {
+            if (field.value === "") return;
+            const value = Number(field.value);
+            if (!Number.isFinite(value)) return;
+            slider.value = String(Math.max(-50, Math.min(50, value)));
+            updateDisplay(slider, field);
+            clearTimeout(whatifDebounceTimer);
+            whatifDebounceTimer = setTimeout(runWhatIfSimulation, 280);
+        });
+        field.addEventListener("change", () => updateDisplay(slider, field));
+    });
 }
 
 async function runWhatIfSimulation() {
@@ -599,7 +631,7 @@ async function runWhatIfSimulation() {
 
         const netImpact = (data.scenario || []).reduce((acc, m) => acc + m.net, 0);
         const prefix = netImpact >= 0 ? '+' : '-';
-        statusEl.textContent = `Simulated 12-month net: ${prefix}$${Math.abs(netImpact).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        statusEl.textContent = `Simulated 12-month net: ${prefix}${formatINR(Math.abs(netImpact))}`;
         statusEl.style.color = netImpact >= 0 ? 'var(--color-success)' : 'var(--color-danger)';
     } catch (_err) {
         statusEl.textContent = "Simulation failed — verify backend status.";
@@ -612,8 +644,8 @@ async function runWhatIfSimulation() {
 function resetWhatIf() {
     document.getElementById("income-slider").value = 0;
     document.getElementById("expense-slider").value = 0;
-    document.getElementById("income-delta-display").textContent = "0%";
-    document.getElementById("expense-delta-display").textContent = "0%";
+    document.getElementById("income-delta-display").value = "0";
+    document.getElementById("expense-delta-display").value = "0";
     document.getElementById("income-delta-display").className = "slider-value";
     document.getElementById("expense-delta-display").className = "slider-value";
     document.getElementById("whatif-status").textContent = "";
@@ -675,7 +707,7 @@ function buildWhatIfChart(base, scenario) {
                     padding: 10,
                     cornerRadius: 8,
                     callbacks: {
-                        label: context => ` ${context.dataset.label}: $${context.parsed.y.toLocaleString('en-US', { minimumFractionDigits: 2 })}`
+                        label: context => ` ${context.dataset.label}: ${formatINR(context.parsed.y)}`
                     }
                 }
             },
@@ -691,7 +723,7 @@ function buildWhatIfChart(base, scenario) {
                     ticks: {
                         color: '#697386',
                         font: { size: 11 },
-                        callback: v => '$' + v.toLocaleString()
+                        callback: v => formatINR(v, true)
                     }
                 }
             }
@@ -852,6 +884,11 @@ function initFileIngestion() {
     });
 
     async function uploadFile(file) {
+        if (file.size > 100_000_000) {
+            statusDiv.textContent = 'CSV exceeds the 100 MB limit.';
+            fileInput.value = '';
+            return;
+        }
         statusDiv.innerHTML = `<div class="loading-spinner"></div><p class="text-secondary">Executing ETL validation and retraining forecast model...</p>`;
 
         const formData = new FormData();
@@ -859,12 +896,18 @@ function initFileIngestion() {
 
         try {
             const res = await fetch(`${API_BASE}/ingest`, { method: "POST", body: formData });
-            const data = await res.json();
+            let data;
+            try {
+                data = await res.json();
+            } catch {
+                throw new Error(`Upload failed (HTTP ${res.status}).`);
+            }
 
             if (res.ok && data.status === "success") {
                 const s = data.summary;
                 statusDiv.innerHTML = `
                     <span class="text-success"><strong>Ingestion Successful</strong></span><br>
+                    <span>${escapeHTML(data.message)}</span><br>
                     <span class="text-small text-secondary">
                         Inserted: <strong>${escapeHTML(s.inserted)}</strong> |
                         Duplicates: <strong>${escapeHTML(s.duplicates)}</strong> |
@@ -876,8 +919,8 @@ function initFileIngestion() {
             } else {
                 throw new Error(data.detail || data.message || "Failed ingestion");
             }
-        } catch (_err) {
-            statusDiv.innerHTML = `<span class="text-danger">Ingestion failed. Verify CSV headers (Date, Type, Amount, Category, Description) and 2 MB limit.</span>`;
+        } catch (err) {
+            statusDiv.textContent = err.message || "Upload failed. Check that this is a valid CSV and try again.";
         } finally {
             fileInput.value = "";
         }

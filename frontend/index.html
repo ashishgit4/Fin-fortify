@@ -96,7 +96,7 @@
                     <div class="header-title">
                         <div class="brand-breadcrumb">FinFortify AI <span aria-hidden="true">/</span> <span id="breadcrumb-section">Overview</span></div>
                         <h1 id="page-title">Executive Dashboard</h1>
-                        <p id="page-subtitle" class="text-secondary">Overview of historical accounts and ML cash projections.</p>
+                        <p id="page-subtitle" class="text-secondary">Figures in INR (₹). No currency conversion is applied.</p>
                     </div>
                 </div>
                 <div class="header-badges">
@@ -145,13 +145,13 @@
                                 </div>
                             </div>
                             <div class="kpi-data">
-                                <h3 class="kpi-value skeleton" id="kpi-cash">$0.00</h3>
+                                <h3 class="kpi-value skeleton" id="kpi-cash">₹0.00</h3>
                                 <span class="kpi-trend text-success">
                                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/>
                                         <polyline points="17 6 23 6 23 12"/>
                                     </svg>
-                                    Includes seed capital
+                                    Recorded income minus expenses
                                 </span>
                             </div>
                         </div>
@@ -168,7 +168,7 @@
                             </div>
                             <div class="kpi-data">
                                 <h3 class="kpi-value skeleton" id="kpi-runway">0.0 Months</h3>
-                                <span class="kpi-trend text-secondary" id="kpi-burnrate">Burn: $0/mo</span>
+                                <span class="kpi-trend text-secondary" id="kpi-burnrate">Burn: ₹0/mo</span>
                             </div>
                         </div>
 
@@ -184,7 +184,7 @@
                             </div>
                             <div class="kpi-data">
                                 <h3 class="kpi-value skeleton" id="kpi-margin">0.0%</h3>
-                                <span class="kpi-trend text-success" id="kpi-netprofit">Net: $0.00</span>
+                                <span class="kpi-trend text-success" id="kpi-netprofit">Net: ₹0.00</span>
                             </div>
                         </div>
 
@@ -199,7 +199,7 @@
                                 </div>
                             </div>
                             <div class="kpi-data">
-                                <h3 class="kpi-value skeleton" id="kpi-cashflow">$0.00</h3>
+                                <h3 class="kpi-value skeleton" id="kpi-cashflow">₹0.00</h3>
                                 <span class="kpi-trend text-secondary" id="kpi-cashflow-label">Monthly avg</span>
                             </div>
                         </div>
@@ -237,7 +237,7 @@
                             <div class="slider-group">
                                 <div class="slider-label">
                                     <label for="income-slider">Revenue Change</label>
-                                    <span class="slider-value" id="income-delta-display">0%</span>
+                                    <span class="scenario-field"><input class="slider-value" id="income-delta-display" type="number" min="-50" max="50" step="1" value="0" aria-label="Revenue change percentage"><span>%</span></span>
                                 </div>
                                 <input type="range" id="income-slider" class="whatif-slider" min="-50" max="50" value="0" step="1">
                                 <div class="slider-scale"><span>-50%</span><span>0%</span><span>+50%</span></div>
@@ -245,7 +245,7 @@
                             <div class="slider-group">
                                 <div class="slider-label">
                                     <label for="expense-slider">Expense Change</label>
-                                    <span class="slider-value" id="expense-delta-display">0%</span>
+                                    <span class="scenario-field"><input class="slider-value" id="expense-delta-display" type="number" min="-50" max="50" step="1" value="0" aria-label="Expense change percentage"><span>%</span></span>
                                 </div>
                                 <input type="range" id="expense-slider" class="whatif-slider" min="-50" max="50" value="0" step="1">
                                 <div class="slider-scale"><span>-50%</span><span>0%</span><span>+50%</span></div>
@@ -318,7 +318,7 @@
                                             <th>Category</th>
                                             <th>Description</th>
                                             <th>Type</th>
-                                            <th class="text-right">Amount</th>
+                                            <th class="text-right">Amount (₹)</th>
                                         </tr>
                                     </thead>
                                     <tbody id="transaction-rows">
@@ -406,14 +406,14 @@
                             <div class="card-header"><div><h3>Insurance Gap Analyzer</h3><p class="text-secondary text-small">Prefilled demo: electronics retailer</p></div></div>
                             <label>Business type<input id="protection-business-type" value="Electronics retailer" maxlength="100"></label>
                             <div class="form-two-col">
-                                <label>Assets<input id="protection-assets" type="number" min="0" value="100000"></label>
-                                <label>Inventory<input id="protection-inventory" type="number" min="0" value="250000"></label>
-                                <label>Equipment<input id="protection-equipment" type="number" min="0" value="75000"></label>
-                                <label>Monthly expenses<input id="protection-expenses" type="number" min="0" value="25000"></label>
+                                <label>Assets (₹)<input id="protection-assets" type="number" min="0" value="100000"></label>
+                                <label>Inventory (₹)<input id="protection-inventory" type="number" min="0" value="250000"></label>
+                                <label>Equipment (₹)<input id="protection-equipment" type="number" min="0" value="75000"></label>
+                                <label>Monthly expenses (₹)<input id="protection-expenses" type="number" min="0" value="25000"></label>
                                 <label>Employees<input id="protection-employees" type="number" min="0" value="8"></label>
                                 <label>Interruption months<input id="protection-months" type="number" min="1" max="24" value="3"></label>
                             </div>
-                            <label>Property coverage entered<input id="protection-property-cover" type="number" min="0" value="200000"></label>
+                            <label>Property coverage entered (₹)<input id="protection-property-cover" type="number" min="0" value="200000"></label>
                             <button class="btn btn-primary" type="submit">Analyze protection gaps</button>
                             <p class="text-small text-secondary" id="protection-status" aria-live="polite"></p>
                         </form>
@@ -455,7 +455,7 @@
                                     </svg>
                                 </div>
                                 <p class="upload-title">Drag and drop your transaction CSV here</p>
-                                <p class="text-secondary text-small">Maximum 2 MB · UTF-8 encoded CSV</p>
+                                <p class="text-secondary text-small">Maximum 100 MB · UTF-8 encoded CSV · Amounts in INR (₹)</p>
                                 <input type="file" id="file-input" accept=".csv" hidden>
                                 <button type="button" class="btn btn-primary" id="btn-upload-csv">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -470,7 +470,7 @@
 
                             <!-- Template guide -->
                             <div class="template-guide text-small text-secondary">
-                                <p><strong>CSV Header format:</strong> <code>Date</code> (YYYY-MM-DD), <code>Type</code> (income/expense), <code>Amount</code>, <code>Category</code>, <code>Description</code></p>
+                                <p><strong>CSV Header format:</strong> <code>Date</code> (YYYY-MM-DD), <code>Type</code> (income/expense), <code>Amount</code> (INR), <code>Category</code>, <code>Description</code></p>
                                 <a href="data:text/csv;charset=utf-8,Date,Type,Amount,Category,Description%0A2026-06-01,expense,150.50,Software,Monthly Cloud Subscription%0A2026-06-03,income,4500.00,Revenue,Client J Project Implementation" download="finfortify_sample_ledger.csv" class="link-download">
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -514,13 +514,14 @@
                 </section>
             </div>
             <footer class="site-footer" aria-label="FinFortify footer">
-                <div><strong>FinFortify AI</strong><span>Protect. Predict. Prosper.</span></div>
-                <div class="footer-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
-                <small>Local-first · Synthetic data · MIT / AFIS attribution preserved</small>
+                <div class="footer-heading"><span>FinFortify AI</span><h2>Your business.<br>Your future.</h2></div>
+                <div id="skiper39-root" class="footer-crowd" aria-hidden="true"></div>
+                <div class="footer-bottom"><span>Protect. Predict. Prosper.</span><small>Local-first · Synthetic data · MIT / AFIS · Skiper UI · Open Peeps</small></div>
             </footer>
         </main>
     </div>
 
     <script src="app.js"></script>
+    <script defer src="vendor/skiper39/footer.js"></script>
 </body>
 </html>

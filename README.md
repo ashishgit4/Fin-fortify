@@ -55,7 +55,7 @@ Generates cash runway, burn rate, margin, and risk assessments locally via deter
 | `/` | `GET` | Redirects to the FinFortify AI Dashboard (`/static/index.html`) |
 | `/api/kpis` | `GET` | Current KPIs: cash balance, burn rate, runway, net profit margin |
 | `/api/transactions` | `GET` | Latest 100 transactions from SQLite |
-| `/api/ingest` | `POST` | Upload CSV ledger (<= 2 MB) — triggers ETL validation and model retraining |
+| `/api/ingest` | `POST` | Upload CSV ledger (<= 100 MB) — triggers ETL validation and model retraining |
 | `/api/forecast` | `GET` | 12-month Ridge Regression projections with confidence bounds |
 | `/api/forecast/whatif` | `POST` | Interactive What-If Scenario Simulator |
 | `/api/chat` | `POST` | Interactive query to the FinFortify AI CFO Agent |

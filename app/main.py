@@ -1,16 +1,20 @@
 import os
+import csv
+from urllib.parse import urlsplit
+from typing import Annotated
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.database.db_manager import init_db, get_db_connection, log_audit
 from app.etl.ingestor import ETLIngestor
 from app.forecasting.model import CashFlowForecaster
 from app.ai_agent.analyst import AIFinancialAnalyst
-from app.security import RequestSizeLimit
+from app.security import MAX_CSV_BYTES, MAX_POST_BYTES, MAX_UPLOAD_REQUEST_BYTES, RequestSizeLimit
 from app.protection import analyze_insurance_gap, calculate_protection_score, simulate_crisis
 
 app = FastAPI(title="FinFortify AI — Financial Intelligence API", version="1.0.0")
@@ -34,12 +38,17 @@ app.add_middleware(RequestSizeLimit)
 @app.middleware("http")
 async def local_browser_guard(request: Request, call_next):
     origin = request.headers.get("origin")
-    local_origin = origin is None or origin.startswith("http://127.0.0.1:") or origin.startswith("http://localhost:")
+    parsed = urlsplit(origin or "")
+    deployment_origin = "https://" + os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+    local_origin = origin is None or (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"} and not parsed.username) or origin == deployment_origin
     if (not local_origin) or (request.headers.get("sec-fetch-site") == "cross-site" and origin is None):
         return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
     if request.method == "POST":
+        if request.url.path == "/api/ingest" and os.environ.get("AFIS_PUBLIC_DEMO", "").lower() == "true":
+            return JSONResponse({"detail": "Public demo uses built-in synthetic data only. Uploads require local mode."}, status_code=403)
         try:
-            if int(request.headers.get("content-length", "0")) > 2_200_000:
+            limit = MAX_UPLOAD_REQUEST_BYTES if request.url.path == "/api/ingest" else MAX_POST_BYTES
+            if int(request.headers.get("content-length", "0")) > limit:
                 return JSONResponse({"detail": "Request too large."}, status_code=413)
         except ValueError:
             return JSONResponse({"detail": "Invalid content length."}, status_code=400)
@@ -71,14 +80,14 @@ class InsuranceGapRequest(BaseModel):
     monthly_operating_expenses: float = Field(default=0.0, ge=0, le=100_000_000, allow_inf_nan=False)
     employee_count: int = Field(default=0, ge=0, le=1_000_000)
     interruption_months: int = Field(default=3, ge=1, le=24)
-    coverages: dict[str, float] = Field(default_factory=dict)
-    deductibles: dict[str, float] = Field(default_factory=dict)
+    coverages: dict[str, Annotated[float, Field(ge=0, le=1e12, allow_inf_nan=False)]] = Field(default_factory=dict)
+    deductibles: dict[str, Annotated[float, Field(ge=0, le=1e12, allow_inf_nan=False)]] = Field(default_factory=dict)
 
 
 class ProtectionScoreRequest(BaseModel):
     gap_percent: float = Field(ge=0, le=100, allow_inf_nan=False)
     runway_months: float | None = Field(default=None, ge=0, le=1_000_000, allow_inf_nan=False)
-    cash_reserve: float = Field(ge=0, le=1_000_000_000, allow_inf_nan=False)
+    cash_reserve: float = Field(allow_inf_nan=False)
     monthly_expenses: float = Field(ge=0, le=100_000_000, allow_inf_nan=False)
 
 
@@ -108,20 +117,35 @@ def get_transactions():
     except Exception as e:
         raise HTTPException(status_code=500, detail="Operation failed.")
 
+
+@app.get("/api/transactions/monthly")
+def monthly_transactions():
+    """Full ledger chart aggregates, independent of the recent-table limit."""
+    return [{"date": row["month"] + "-01", "type": row["type"], "amount": row["total"]}
+            for row in CashFlowForecaster.fetch_monthly_aggregates().to_dict("records")]
+
 @app.post("/api/ingest")
 async def ingest_csv(file: UploadFile = File(...)):
     """Upload CSV ledger file and trigger automated ETL pipeline."""
     try:
-        content = await file.read(2_000_001)
-        if len(content) > 2_000_000:
-            raise HTTPException(status_code=413, detail="CSV exceeds 2 MB limit.")
-        csv_text = content.decode("utf-8")
+        if os.environ.get("AFIS_PUBLIC_DEMO", "").lower() == "true":
+            raise HTTPException(status_code=403, detail="Public demo uses built-in synthetic data only. Uploads require local mode.")
+        file.file.seek(0, 2)
+        if file.file.tell() > MAX_CSV_BYTES:
+            raise HTTPException(status_code=413, detail="CSV exceeds 100 MB limit.")
+        file.file.seek(0)
         
         # Run ETL
-        summary = ETLIngestor.ingest_csv(csv_text)
+        summary = await run_in_threadpool(ETLIngestor.ingest_csv_stream, file.file)
+        if not summary["inserted"] and not summary["duplicates"]:
+            raise HTTPException(status_code=400, detail="CSV contains no valid transactions. Use Date, Type (income/expense), Amount, Category and optional Description.")
         
         # Re-train forecasting model with new data
-        CashFlowForecaster.train_and_forecast()
+        try:
+            await run_in_threadpool(CashFlowForecaster.train_and_forecast)
+        except Exception:
+            log_audit("ERROR", "ML_MODEL", "Retraining failed after ingestion.")
+            return {"status": "success", "message": "Ledger saved; forecast refresh failed. Retry forecast separately.", "summary": summary, "forecast_updated": False}
         
         return {
             "status": "success",
@@ -130,7 +154,7 @@ async def ingest_csv(file: UploadFile = File(...)):
         }
     except HTTPException:
         raise
-    except (ValueError, UnicodeError):
+    except (ValueError, UnicodeError, csv.Error):
         log_audit("WARNING", "ETL", "Invalid CSV.")
         raise HTTPException(status_code=400, detail="Invalid CSV input.")
     except Exception:
@@ -184,8 +208,8 @@ def crisis_simulation(payload: CrisisRequest):
     """Run a hypothetical revenue/expense stress scenario using current KPIs."""
     try:
         kpis = AIFinancialAnalyst.calculate_kpis()
-        monthly_income = kpis["total_income"] / max(1, 12)
-        monthly_expenses = kpis["total_expense"] / max(1, 12)
+        monthly_income = kpis["avg_monthly_income"]
+        monthly_expenses = kpis["avg_monthly_expense"]
         return simulate_crisis(
             monthly_income=monthly_income,
             monthly_expenses=monthly_expenses,
@@ -251,7 +275,7 @@ def system_health():
         total_tokens = cursor.fetchone()[0]
         conn.close()
     except Exception:
-        cache_total = cache_active = total_tokens = 0
+        raise HTTPException(status_code=503, detail="Database health check failed.")
 
     return {
         "status": "running",

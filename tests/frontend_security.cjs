@@ -29,6 +29,14 @@ test('transaction payload is escaped, not interpreted as HTML', () => {
     assert.ok(html.includes('&lt;img') && html.includes('&lt;svg'));
 });
 
+test('rupee amounts use Indian grouping without changing ledger values', () => {
+    const { context, elements } = harness();
+    assert.equal(context.formatINR(1234567.5), '₹12,34,567.50');
+    assert.equal(context.formatINR(1234567, true), '₹12,34,567');
+    context.renderTransactions([{ date: '2026-01-01', category: 'Sales', description: 'Demo', type: 'income', amount: 1234567.5 }]);
+    assert.ok(elements['transaction-rows'].children[0].innerHTML.includes('+₹12,34,567.50'));
+});
+
 test('audit payload and checklist are escaped', async () => {
     const marker = '<img src=x onerror=alert(1)>';
     const { context, elements } = harness({
