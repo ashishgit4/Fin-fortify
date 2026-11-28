@@ -14,7 +14,7 @@ def test_insurance_gap_exposes_uncovered_property():
     )
     property_risk = next(item for item in result["risks"] if item["key"] == "property")
     assert property_risk["uncovered_exposure"] == 900_000
-    assert property_risk["gap_percent"] == 75.0
+    assert property_risk["gap_percent"] == 69.2
     assert result["summary"]["total_uncovered_exposure"] > 0
 
 

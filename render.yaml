@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: finfortify-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/system/status
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.2
+      - key: AFIS_DATABASE_PATH
+        value: /tmp/afis_finance.db

@@ -198,7 +198,7 @@ class AIFinancialAnalyst:
                 avg_expense = sum(item["expense"] for item in forecasts[:3]) / min(3, len(forecasts))
                 return (
                     f"**[FinFortify AI CFO Agent]**\n\n"
-                    f"The local Ridge Regression model's next projection ({next_period['month']}) is **${next_period['income']:,.2f} income** and **${next_period['expense']:,.2f} expenses**, for **${next_period['net']:,.2f} net cash flow**.\n"
+                    f"The local Ridge Regression forecast's next projection ({next_period['month']}) is **${next_period['income']:,.2f} income** and **${next_period['expense']:,.2f} expenses**, for **${next_period['net']:,.2f} net cash flow**.\n"
                     f"Across the next three projections, the average is **${avg_income:,.2f} income** and **${avg_expense:,.2f} expenses** per month.\n\n"
                     f"This is a model estimate based on the current ledger, not a guarantee. Confidence bounds are shown in the Forecast view."
                 )

@@ -74,7 +74,7 @@
 .animate-in:nth-child(4) { animation-delay: 0.15s; }
 
 @media (prefers-reduced-motion: reduce) {
-    .animate-in, .tab-panel, .kpi-card, .btn, .nav-btn {
+    .animate-in, .tab-panel, .kpi-card, .btn, .nav-btn, .footer-orbit span {
         animation: none !important;
         transition: none !important;
     }
@@ -1060,6 +1060,14 @@ input[type='range'].whatif-slider::-moz-range-thumb {
 .crisis-card { margin-bottom: 18px; }
 .crisis-controls { align-items: end; }
 .crisis-result { margin-top: 18px; padding: 14px; border-left: 3px solid var(--color-primary); background: var(--color-primary-soft); }
+.site-footer { margin: 28px 24px 18px; padding: 18px 20px; border-radius: 12px; color: #fff; background: linear-gradient(120deg, #001C64, #0070BA); display: flex; align-items: center; justify-content: space-between; gap: 18px; overflow: hidden; }
+.site-footer div:first-child { display: flex; flex-direction: column; gap: 2px; }
+.site-footer div:first-child span, .site-footer small { color: #D7EEFF; font-size: 12px; }
+.footer-orbit { display: flex; gap: 7px; align-items: center; }
+.footer-orbit span { width: 8px; height: 8px; background: #8BD8FF; border-radius: 50%; animation: footerPulse 1.8s ease-in-out infinite; }
+.footer-orbit span:nth-child(2) { animation-delay: .3s; }
+.footer-orbit span:nth-child(3) { animation-delay: .6s; }
+@keyframes footerPulse { 0%, 100% { transform: translateY(0); opacity: .55; } 50% { transform: translateY(-7px); opacity: 1; } }
 
 .audit-logs-card {
     grid-column: span 2;

@@ -15,6 +15,10 @@ The project remains a local-first FastAPI + SQLite application using synthetic f
 - Replaced hardcoded CFO expense and forecast claims with current ledger categories, descriptions, and generated forecast values.
 - Switched the main frontend design tokens from purple to the requested blue-and-white trust palette.
 - Added focused protection calculation tests.
+- Added dedicated protection API tests.
+- Added reduced-motion-safe animated footer and Render deployment preparation.
+- Added API, security/privacy, scoring, UI, demo, pitch, presentation, attribution, and handoff documentation.
+- Fixed local browser API access for any localhost loopback port while preserving cross-origin rejection.
 
 ## Validation evidence
 
@@ -22,14 +26,15 @@ The project remains a local-first FastAPI + SQLite application using synthetic f
 - `node --check frontend/app.js`: passed.
 - Direct protection calculation checks: passed.
 - API smoke checks for all three protection endpoints using `TestClient` and the local database: passed.
-- Full pytest execution is currently blocked in this managed environment because its sandbox denies access to the system temporary directory during test collection. The frontend Node security runner is blocked by the environment's process-spawn restriction (`EPERM`). These are environment limitations, not recorded as passing tests.
+- Full Python suite: 75 passed.
+- Frontend Node security suite: 5 passed.
+- Browser smoke: dashboard loaded; Protection workspace, gap analysis, score, crisis simulation, footer, and local API calls verified.
 
 ## Remaining work
 
-1. Complete browser smoke testing and responsive review with a shared browser page.
-2. Run the complete Python and Node suites in a normal Windows development shell.
-3. Add dedicated API tests for protection endpoints once the temporary-directory restriction is removed.
-4. Continue the planned documentation, demo flow, accessibility review, and Windows setup verification.
+1. Review responsive layouts on physical/mobile browsers.
+2. Add reviewed persistent storage before using Render for production data.
+3. Obtain explicit approval before any deployment or GitHub push.
 
 ## Design decisions
 

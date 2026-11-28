@@ -19,18 +19,23 @@ app = FastAPI(title="FinFortify AI — Financial Intelligence API", version="1.0
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://127.0.0.1:8000", "http://localhost:8000"],
+    allow_origin_regex=r"https?://(127\.0\.0\.1|localhost)(:\d+)?$",
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+allowed_hosts = ["127.0.0.1", "localhost"]
+if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
+    allowed_hosts.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 app.add_middleware(RequestSizeLimit)
 
 
 @app.middleware("http")
 async def local_browser_guard(request: Request, call_next):
     origin = request.headers.get("origin")
-    if (origin is not None and origin not in {"http://127.0.0.1:8000", "http://localhost:8000"}) or request.headers.get("sec-fetch-site") == "cross-site":
+    local_origin = origin is None or origin.startswith("http://127.0.0.1:") or origin.startswith("http://localhost:")
+    if (not local_origin) or (request.headers.get("sec-fetch-site") == "cross-site" and origin is None):
         return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
     if request.method == "POST":
         try:
