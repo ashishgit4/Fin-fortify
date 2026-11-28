@@ -5,12 +5,13 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.concurrency import run_in_threadpool
 
 from app.database.db_manager import init_db, get_db_connection, log_audit
 from app.etl.ingestor import ETLIngestor
 from app.forecasting.model import CashFlowForecaster
 from app.ai_agent.analyst import AIFinancialAnalyst
-from app.security import RequestSizeLimit
+from app.security import MAX_CSV_BYTES, MAX_POST_BYTES, MAX_UPLOAD_REQUEST_BYTES, RequestSizeLimit
 from app.protection import analyze_insurance_gap, calculate_protection_score, simulate_crisis
 
 app = FastAPI(title="FinFortify AI — Financial Intelligence API", version="1.0.0")
@@ -39,7 +40,8 @@ async def local_browser_guard(request: Request, call_next):
         return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
     if request.method == "POST":
         try:
-            if int(request.headers.get("content-length", "0")) > 2_200_000:
+            limit = MAX_UPLOAD_REQUEST_BYTES if request.url.path == "/api/ingest" else MAX_POST_BYTES
+            if int(request.headers.get("content-length", "0")) > limit:
                 return JSONResponse({"detail": "Request too large."}, status_code=413)
         except ValueError:
             return JSONResponse({"detail": "Invalid content length."}, status_code=400)
@@ -112,16 +114,16 @@ def get_transactions():
 async def ingest_csv(file: UploadFile = File(...)):
     """Upload CSV ledger file and trigger automated ETL pipeline."""
     try:
-        content = await file.read(2_000_001)
-        if len(content) > 2_000_000:
-            raise HTTPException(status_code=413, detail="CSV exceeds 2 MB limit.")
-        csv_text = content.decode("utf-8")
+        file.file.seek(0, 2)
+        if file.file.tell() > MAX_CSV_BYTES:
+            raise HTTPException(status_code=413, detail="CSV exceeds 100 MB limit.")
+        file.file.seek(0)
         
         # Run ETL
-        summary = ETLIngestor.ingest_csv(csv_text)
+        summary = await run_in_threadpool(ETLIngestor.ingest_csv_stream, file.file)
         
         # Re-train forecasting model with new data
-        CashFlowForecaster.train_and_forecast()
+        await run_in_threadpool(CashFlowForecaster.train_and_forecast)
         
         return {
             "status": "success",

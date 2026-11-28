@@ -108,9 +108,38 @@ def test_error_does_not_disclose_exception():
     assert "SYNTHETIC_PRIVATE_MARKER" not in response.text
 
 
-def test_large_upload_rejected():
-    response = TestClient(app).post("/api/ingest", files={"file": ("test.csv", b"x" * 2_000_001)})
-    assert response.status_code == 413
+def test_upload_over_old_limit_accepted():
+    from app.security import MAX_CSV_BYTES, MAX_UPLOAD_REQUEST_BYTES
+    from unittest.mock import patch
+    assert MAX_CSV_BYTES == 100_000_000
+    assert MAX_UPLOAD_REQUEST_BYTES > MAX_CSV_BYTES
+    with patch.object(ETLIngestor, "ingest_csv_stream", return_value={"processed": 0, "inserted": 0}) as parser, patch("app.main.CashFlowForecaster.train_and_forecast", return_value=[]):
+        response = TestClient(app).post("/api/ingest", files={"file": ("test.csv", b"x" * 2_000_001)})
+        assert response.status_code == 200
+        parser.assert_called_once()
+
+
+def test_file_over_100_mb_rejected_without_reading():
+    from app.main import ingest_csv
+    from app.security import MAX_CSV_BYTES
+    from fastapi import HTTPException
+
+    class OversizedFile:
+        def seek(self, *_args):
+            pass
+
+        def tell(self):
+            return MAX_CSV_BYTES + 1
+
+    class Upload:
+        file = OversizedFile()
+
+        async def close(self):
+            pass
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(ingest_csv(Upload()))
+    assert exc.value.status_code == 413
 
 
 def test_chunked_limit_before_parser():

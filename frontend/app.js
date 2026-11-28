@@ -869,6 +869,11 @@ function initFileIngestion() {
     });
 
     async function uploadFile(file) {
+        if (file.size > 100_000_000) {
+            statusDiv.textContent = 'CSV exceeds the 100 MB limit.';
+            fileInput.value = '';
+            return;
+        }
         statusDiv.innerHTML = `<div class="loading-spinner"></div><p class="text-secondary">Executing ETL validation and retraining forecast model...</p>`;
 
         const formData = new FormData();
@@ -894,7 +899,7 @@ function initFileIngestion() {
                 throw new Error(data.detail || data.message || "Failed ingestion");
             }
         } catch (_err) {
-            statusDiv.innerHTML = `<span class="text-danger">Ingestion failed. Verify CSV headers (Date, Type, Amount, Category, Description) and 2 MB limit.</span>`;
+            statusDiv.innerHTML = `<span class="text-danger">Ingestion failed. Verify CSV headers (Date, Type, Amount, Category, Description) and 100 MB limit.</span>`;
         } finally {
             fileInput.value = "";
         }

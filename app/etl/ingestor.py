@@ -5,6 +5,7 @@ import math
 from contextlib import closing
 from datetime import datetime
 from app.database.db_manager import get_db_connection, log_audit
+from app.security import MAX_CSV_BYTES
 
 class ETLIngestor:
     """
@@ -36,14 +37,21 @@ class ETLIngestor:
 
     @classmethod
     def ingest_csv(cls, csv_content: str) -> dict:
-        if len(csv_content.encode("utf-8")) > 2_000_000:
+        if len(csv_content.encode("utf-8")) > MAX_CSV_BYTES:
             raise ValueError("CSV exceeds size limit.")
         # Roll back the entire batch on unexpected failures; always close it.
         with closing(get_db_connection()) as conn, conn:
-            return cls._ingest_csv(csv_content, conn)
+            return cls._ingest_csv(io.StringIO(csv_content), conn)
 
     @classmethod
-    def _ingest_csv(cls, csv_content: str, conn) -> dict:
+    def ingest_csv_stream(cls, binary_stream) -> dict:
+        """Process a bounded uploaded CSV without loading it all into memory."""
+        with io.TextIOWrapper(binary_stream, encoding="utf-8-sig", newline="") as text_stream:
+            with closing(get_db_connection()) as conn, conn:
+                return cls._ingest_csv(text_stream, conn)
+
+    @classmethod
+    def _ingest_csv(cls, text_stream, conn) -> dict:
         """
         Parses, validates, and ingests financial records from a CSV string.
         CSV Columns: Date, Type, Amount, Category, Description
@@ -59,8 +67,7 @@ class ETLIngestor:
         log_audit("INFO", "ETL", "Started financial CSV ingestion pipeline.", conn=conn)
         
         # Parse CSV
-        f = io.StringIO(csv_content.strip())
-        reader = csv.DictReader(f)
+        reader = csv.DictReader(text_stream)
         
         # In case headers are lowercase or have spaces, normalize keys
         fieldnames = [field.strip().lower() for field in (reader.fieldnames or [])]
@@ -75,8 +82,6 @@ class ETLIngestor:
         row_num = 1
         for row in reader:
             row_num += 1
-            if row_num > 10_001:
-                raise ValueError("CSV exceeds 10000 rows.")
             if None in row or any(value is None or len(value) > 2000 for value in row.values()):
                 records_rejected += 1
                 log_audit("WARNING", "ETL", "Malformed row.", conn=conn)
