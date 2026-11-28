@@ -1,22 +1,22 @@
 /* FinFortify AI — Stripe-Inspired Light FinTech Stylesheet */
 
 :root {
-    --bg-app: #F6F9FC;
+    --bg-app: #F5F7FA;
     --bg-surface: #FFFFFF;
     --bg-subtle: #F7FAFC;
     --bg-hover: #F8FAFC;
-    --border-subtle: #E3E8EE;
+    --border-subtle: #DCE5EF;
     --border-strong: #CBD5E1;
 
-    --color-navy: #0A2540;
-    --color-text-primary: #0A2540;
-    --color-text-secondary: #425466;
-    --color-text-muted: #697386;
+    --color-navy: #001C64;
+    --color-text-primary: #102A43;
+    --color-text-secondary: #64748B;
+    --color-text-muted: #64748B;
 
-    --color-primary: #635BFF;
-    --color-primary-hover: #5248F5;
-    --color-primary-soft: #F4F3FF;
-    --color-primary-ring: rgba(99, 91, 255, 0.22);
+    --color-primary: #0070BA;
+    --color-primary-hover: #003087;
+    --color-primary-soft: #EAF4FF;
+    --color-primary-ring: rgba(0, 112, 186, 0.22);
 
     --color-success: #059669;
     --color-success-bg: #ECFDF5;
@@ -1042,6 +1042,25 @@ input[type='range'].whatif-slider::-moz-range-thumb {
     gap: 20px;
 }
 
+.protection-intro { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
+.protection-intro h2 { color: var(--color-navy); margin: 2px 0 6px; }
+.eyebrow { color: var(--color-primary); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.protection-score { color: var(--color-primary); font-size: 24px; font-weight: 750; white-space: nowrap; }
+.protection-grid { display: grid; grid-template-columns: minmax(300px, .8fr) minmax(0, 1.2fr); gap: 18px; margin-bottom: 18px; }
+.protection-form { display: flex; flex-direction: column; gap: 12px; }
+.protection-form label, .crisis-controls label { color: var(--color-text-secondary); font-size: 12px; font-weight: 600; display: flex; flex-direction: column; gap: 5px; }
+.protection-form input, .crisis-controls input { border: 1px solid var(--border-subtle); border-radius: 7px; color: var(--color-text-primary); background: #fff; padding: 9px 10px; font: inherit; }
+.form-two-col, .crisis-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.protection-summary { display: grid; gap: 14px; }
+.protection-summary-metrics { display: flex; flex-direction: column; padding: 12px; border-radius: 8px; background: var(--color-primary-soft); }
+.protection-summary-metrics strong { color: var(--color-navy); font-size: 20px; }
+.protection-summary-metrics span { color: var(--color-text-secondary); font-size: 12px; }
+.protection-summary h4 { color: var(--color-navy); }
+.protection-summary ul { padding-left: 20px; color: var(--color-text-secondary); }
+.crisis-card { margin-bottom: 18px; }
+.crisis-controls { align-items: end; }
+.crisis-result { margin-top: 18px; padding: 14px; border-left: 3px solid var(--color-primary); background: var(--color-primary-soft); }
+
 .audit-logs-card {
     grid-column: span 2;
 }
@@ -1325,6 +1344,14 @@ input[type='range'].whatif-slider::-moz-range-thumb {
         flex-direction: column;
         align-items: stretch;
     }
+}
+
+@media (max-width: 700px) {
+    .protection-intro, .protection-grid { display: block; }
+    .protection-intro { margin-bottom: 18px; }
+    .protection-score { margin-top: 14px; }
+    .protection-grid > * + * { margin-top: 18px; }
+    .crisis-controls { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {

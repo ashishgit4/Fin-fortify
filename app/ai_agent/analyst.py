@@ -1,6 +1,7 @@
 import json
 from app.database.db_manager import get_db_connection, log_audit
 from app.llm_client import generate_financial_narrative
+from app.forecasting.model import CashFlowForecaster
 
 class AIFinancialAnalyst:
     """
@@ -118,6 +119,36 @@ class AIFinancialAnalyst:
         
         return report
 
+    @classmethod
+    def _expense_categories(cls, limit: int = 3) -> list[dict]:
+        """Return the largest expense categories from the current ledger."""
+        conn = get_db_connection()
+        try:
+            rows = conn.execute(
+                """SELECT category, SUM(amount) AS total
+                   FROM transactions WHERE type = 'expense'
+                   GROUP BY category ORDER BY total DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+            return [{"category": row["category"], "total": round(row["total"] or 0.0, 2)} for row in rows]
+        finally:
+            conn.close()
+
+    @classmethod
+    def _expense_descriptions(cls, limit: int = 3) -> list[str]:
+        """Return representative descriptions for the current expense ledger."""
+        conn = get_db_connection()
+        try:
+            rows = conn.execute(
+                """SELECT description FROM transactions
+                   WHERE type = 'expense' AND description IS NOT NULL AND description != ''
+                   GROUP BY description ORDER BY SUM(amount) DESC LIMIT ?""",
+                (limit,),
+            ).fetchall()
+            return [str(row["description"]) for row in rows]
+        finally:
+            conn.close()
+
 
     @classmethod
     def answer_query(cls, user_message: str) -> str:
@@ -144,23 +175,36 @@ class AIFinancialAnalyst:
             
         # 2. Cost reductions query
         elif any(w in msg_lower for w in ["reduzir", "despesa", "gasto", "cut", "reduce", "save", "expense"]):
+            categories = cls._expense_categories()
+            category_text = ", ".join(f"{item['category']} (${item['total']:,.2f})" for item in categories)
+            category_text = category_text or "No expense categories are available yet."
+            descriptions = ", ".join(cls._expense_descriptions()) or "No descriptions are available yet."
             return (
                 f"**[FinFortify AI CFO Agent]**\n\n"
                 f"Total accumulated expenses stand at **${kpis['total_expense']:,}**.\n"
-                f"An analysis of your categories shows that **Office rent** (${kpis['avg_monthly_expense']*0.6:.2f}/mo estimated) and **AWS cloud infrastructure** represent your largest cost drivers.\n\n"
+                f"The largest recorded expense categories are **{category_text}**. Representative ledger descriptions include **{descriptions}**. These are ledger totals, not estimates.\n\n"
                 f"**Action Plan:**\n"
-                f"1. Transition to a hybrid work schedule to reduce physical office space by Year 2.\n"
-                f"2. Implement AWS auto-scaling policies to prevent over-provisioning during non-business hours (savings estimated at 20%).\n"
-                f"3. Audit software SaaS tools to eliminate duplicate subscriptions (Slack/GitHub overlapping utilities)."
+                f"1. Review the largest category for contracts, renewals, and avoidable recurring costs.\n"
+                f"2. Compare each recurring expense with its business value before changing service levels.\n"
+                f"3. Keep a documented approval trail for any cost reduction that could affect operations."
             )
             
         # 3. Forecast query
         elif any(w in msg_lower for w in ["previsao", "forecast", "predict", "ml", "machine learning", "futuro"]):
+            forecasts = CashFlowForecaster.train_and_forecast()
+            if forecasts:
+                next_period = forecasts[0]
+                avg_income = sum(item["income"] for item in forecasts[:3]) / min(3, len(forecasts))
+                avg_expense = sum(item["expense"] for item in forecasts[:3]) / min(3, len(forecasts))
+                return (
+                    f"**[FinFortify AI CFO Agent]**\n\n"
+                    f"The local Ridge Regression model's next projection ({next_period['month']}) is **${next_period['income']:,.2f} income** and **${next_period['expense']:,.2f} expenses**, for **${next_period['net']:,.2f} net cash flow**.\n"
+                    f"Across the next three projections, the average is **${avg_income:,.2f} income** and **${avg_expense:,.2f} expenses** per month.\n\n"
+                    f"This is a model estimate based on the current ledger, not a guarantee. Confidence bounds are shown in the Forecast view."
+                )
             return (
                 f"**[FinFortify AI CFO Agent]**\n\n"
-                f"The FinFortify AI Ridge Regression ML engine forecast predicts that your average monthly income for the next quarter will remain stable at approximately **$5,100.00**, while expenses will settle around **$1,650.00**.\n"
-                f"This yields a projected monthly net profit of **+$3,450.00**.\n\n"
-                f"**NIST RMF Note:** The predictive model operates with a 95% confidence boundary. Model drift checks are executed on every ETL batch upload to prevent algorithmic errors."
+                f"There is not enough ledger history to produce a forecast yet. Add several months of transactions and try again."
             )
             
         # Default response

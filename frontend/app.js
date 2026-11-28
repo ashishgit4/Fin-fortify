@@ -22,6 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
     fetchAuditData();
     initFileIngestion();
     initWhatIfSliders();
+    initProtectionWorkspace();
 
     document.getElementById('btn-run-simulation').addEventListener('click', runWhatIfSimulation);
     document.getElementById('btn-reset-simulation').addEventListener('click', resetWhatIf);
@@ -87,6 +88,11 @@ function initTabs() {
             title: "AI CFO Analyst Agent",
             subtitle: "Interact with your virtual CFO assistant to audit the ledger."
         },
+        "protection": {
+            breadcrumb: "Protection",
+            title: "Business Protection Workspace",
+            subtitle: "Explore coverage gaps and hypothetical financial resilience scenarios."
+        },
         "audit": {
             breadcrumb: "Audit & ETL",
             title: "NIST Audit & Ingestion",
@@ -109,6 +115,89 @@ function initTabs() {
             pageSubtitle.textContent = meta[target].subtitle;
         });
     });
+}
+
+function initProtectionWorkspace() {
+    const form = document.getElementById("protection-form");
+    const crisisButton = document.getElementById("btn-run-crisis");
+    if (form) form.addEventListener("submit", event => {
+        event.preventDefault();
+        runProtectionAnalysis();
+    });
+    if (crisisButton) crisisButton.addEventListener("click", runCrisisSimulation);
+}
+
+function numberValue(id) {
+    const value = Number(document.getElementById(id)?.value || 0);
+    return Number.isFinite(value) ? Math.max(0, value) : 0;
+}
+
+async function runProtectionAnalysis() {
+    const status = document.getElementById("protection-status");
+    const summary = document.getElementById("protection-summary");
+    if (status) status.textContent = "Calculating transparent exposure estimates...";
+    try {
+        const payload = {
+            business_type: document.getElementById("protection-business-type").value,
+            asset_value: numberValue("protection-assets"),
+            inventory_value: numberValue("protection-inventory"),
+            equipment_value: numberValue("protection-equipment"),
+            monthly_operating_expenses: numberValue("protection-expenses"),
+            employee_count: Math.round(numberValue("protection-employees")),
+            interruption_months: Math.round(numberValue("protection-months")),
+            coverages: { property: numberValue("protection-property-cover") },
+            deductibles: {}
+        };
+        const response = await fetch(`${API_BASE}/protection/insurance-gap`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error("Protection analysis failed");
+        const data = await response.json();
+        const summaryData = data.summary || {};
+        const kpiResponse = await fetch(`${API_BASE}/kpis`);
+        const kpis = kpiResponse.ok ? await kpiResponse.json() : {};
+        const scoreResponse = await fetch(`${API_BASE}/protection/score`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                gap_percent: Number(summaryData.weighted_gap_percent || 0),
+                runway_months: typeof kpis.runway === "number" ? kpis.runway : null,
+                cash_reserve: Number(kpis.current_cash || 0),
+                monthly_expenses: Number(kpis.avg_monthly_expense || 0)
+            })
+        });
+        const score = scoreResponse.ok ? await scoreResponse.json() : null;
+        document.getElementById("protection-score").textContent = score ? `${score.score}/100 · ${score.label}` : `${Math.max(0, 100 - Number(summaryData.weighted_gap_percent || 0)).toFixed(0)}% covered`;
+        summary.innerHTML = `
+            <div class="protection-summary-metrics"><strong>$${Number(summaryData.total_uncovered_exposure || 0).toLocaleString()}</strong><span>estimated uncovered exposure</span></div>
+            <div class="protection-summary-metrics"><strong>${Number(summaryData.weighted_gap_percent || 0).toFixed(1)}%</strong><span>weighted coverage gap</span></div>
+            ${score ? `<div class="protection-summary-metrics"><strong>${score.score}/100</strong><span>resilience score · ${escapeHTML(score.methodology)}</span></div>` : ""}
+            <h4>Review first</h4>
+            <ul>${(summaryData.review_priority || []).map(item => `<li>${escapeHTML(item)}</li>`).join("") || "<li>No uncovered exposure entered.</li>"}</ul>
+            <p class="text-small text-secondary">${escapeHTML(data.assumptions?.disclaimer || "Illustrative estimate only.")}</p>`;
+        if (status) status.textContent = "Analysis updated from your synthetic assumptions.";
+    } catch (_error) {
+        if (status) status.textContent = "Unable to calculate protection gaps. Verify backend status.";
+    }
+}
+
+async function runCrisisSimulation() {
+    const result = document.getElementById("crisis-result");
+    result.textContent = "Running hypothetical stress test...";
+    try {
+        const response = await fetch(`${API_BASE}/protection/crisis`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                revenue_drop_percent: numberValue("crisis-revenue-drop"),
+                expense_increase_percent: numberValue("crisis-expense-rise"),
+                recovery_months: Math.round(numberValue("crisis-months"))
+            })
+        });
+        if (!response.ok) throw new Error("Crisis simulation failed");
+        const data = await response.json();
+        result.innerHTML = `<strong>Stressed monthly net: $${Number(data.stressed.monthly_net || 0).toLocaleString()}</strong><br><span>Cash difference at recovery: $${Number(data.impact.cash_difference_at_recovery || 0).toLocaleString()}</span><br><span class="text-small">${escapeHTML(data.disclaimer)}</span>`;
+    } catch (_error) {
+        result.textContent = "Unable to run stress test. Verify backend status.";
+    }
 }
 
 // ─── SYSTEM STATUS BADGE ─────────────────────────────────────────────────────

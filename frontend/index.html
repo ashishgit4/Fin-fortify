@@ -24,7 +24,7 @@
             <div class="logo-container">
                 <div class="logo-mark" aria-hidden="true">
                     <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
-                        <rect width="36" height="36" rx="9" fill="#635BFF"/>
+                        <rect width="36" height="36" rx="9" fill="#0070BA"/>
                         <path d="M18 7.5L26.5 11V17.5C26.5 22.8 22.9 27.3 18 28.8C13.1 27.3 9.5 22.8 9.5 17.5V11L18 7.5Z" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
                         <path d="M13.5 19.5L16.5 16.5L19 18.7L22.8 14.5" stroke="#00D4B6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                     </svg>
@@ -52,6 +52,13 @@
                         <path d="M8 10h.01M12 10h.01M16 10h.01"/>
                     </svg>
                     <span>AI CFO Agent</span>
+                </button>
+                <button type="button" class="nav-btn" data-tab="protection" id="nav-protection">
+                    <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M12 8v8M8 12h8"/>
+                    </svg>
+                    <span>Business Protection</span>
                 </button>
                 <button type="button" class="nav-btn" data-tab="audit" id="nav-audit">
                     <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -384,7 +391,50 @@
                     </div>
                 </section>
 
-                <!-- TAB 3: NIST AUDIT & ETL -->
+                <!-- TAB 3: BUSINESS PROTECTION -->
+                <section id="tab-protection" class="tab-panel">
+                    <div class="protection-intro card-surface">
+                        <div>
+                            <span class="eyebrow">Protect</span>
+                            <h2>Business Protection Workspace</h2>
+                            <p class="text-secondary">Use synthetic assumptions to explore coverage gaps and resilience. These are educational planning estimates, not insurance quotes.</p>
+                        </div>
+                        <div class="protection-score" id="protection-score">—</div>
+                    </div>
+                    <div class="protection-grid">
+                        <form class="card-surface protection-form" id="protection-form">
+                            <div class="card-header"><div><h3>Insurance Gap Analyzer</h3><p class="text-secondary text-small">Prefilled demo: electronics retailer</p></div></div>
+                            <label>Business type<input id="protection-business-type" value="Electronics retailer" maxlength="100"></label>
+                            <div class="form-two-col">
+                                <label>Assets<input id="protection-assets" type="number" min="0" value="100000"></label>
+                                <label>Inventory<input id="protection-inventory" type="number" min="0" value="250000"></label>
+                                <label>Equipment<input id="protection-equipment" type="number" min="0" value="75000"></label>
+                                <label>Monthly expenses<input id="protection-expenses" type="number" min="0" value="25000"></label>
+                                <label>Employees<input id="protection-employees" type="number" min="0" value="8"></label>
+                                <label>Interruption months<input id="protection-months" type="number" min="1" max="24" value="3"></label>
+                            </div>
+                            <label>Property coverage entered<input id="protection-property-cover" type="number" min="0" value="200000"></label>
+                            <button class="btn btn-primary" type="submit">Analyze protection gaps</button>
+                            <p class="text-small text-secondary" id="protection-status" aria-live="polite"></p>
+                        </form>
+                        <div class="card-surface">
+                            <div class="card-header"><div><h3>Coverage exposure</h3><p class="text-secondary text-small">Prioritized review actions from the entered assumptions</p></div></div>
+                            <div id="protection-summary" class="protection-summary"><p class="text-secondary">Run the analyzer to see results.</p></div>
+                        </div>
+                    </div>
+                    <div class="card-surface crisis-card">
+                        <div class="card-header"><div><h3>Financial Crisis Simulator</h3><p class="text-secondary text-small">Stress current ledger averages with a hypothetical shock.</p></div></div>
+                        <div class="crisis-controls">
+                            <label>Revenue drop %<input id="crisis-revenue-drop" type="number" min="0" max="100" value="30"></label>
+                            <label>Expense increase %<input id="crisis-expense-rise" type="number" min="0" max="1000" value="10"></label>
+                            <label>Recovery months<input id="crisis-months" type="number" min="1" max="24" value="6"></label>
+                            <button class="btn btn-secondary" id="btn-run-crisis" type="button">Run stress test</button>
+                        </div>
+                        <div id="crisis-result" class="crisis-result text-secondary" aria-live="polite">No scenario run yet.</div>
+                    </div>
+                </section>
+
+                <!-- TAB 4: NIST AUDIT & ETL -->
                 <section id="tab-audit" class="tab-panel">
                     <div class="audit-layout">
                         <!-- UPLOAD CARD -->
