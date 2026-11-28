@@ -1362,6 +1362,41 @@ input[type='range'].whatif-slider::-moz-range-thumb {
     .crisis-controls { grid-template-columns: 1fr; }
 }
 
+/* Glass layer inspired by the supplied references. */
+.sidebar,
+.top-bar,
+.card-surface,
+.kpi-card,
+.site-footer,
+.user-profile,
+.license-tag,
+.chat-input-area {
+    background: rgba(255, 255, 255, .72);
+    border: 1px solid rgba(255, 255, 255, .78);
+    box-shadow: 0 14px 40px rgba(15, 42, 67, .08), inset 0 1px 0 rgba(255,255,255,.8);
+    backdrop-filter: blur(18px) saturate(125%);
+    -webkit-backdrop-filter: blur(18px) saturate(125%);
+}
+.sidebar { background: rgba(255,255,255,.8); }
+.top-bar { background: rgba(255,255,255,.68); }
+.kpi-card { background: rgba(255,255,255,.78); }
+#kpi-card-cash { background: linear-gradient(135deg, rgba(0,48,135,.94), rgba(0,112,186,.86)); }
+.user-profile, .license-tag { border-radius: 11px; }
+.user-profile { padding: 11px; }
+.license-tag { margin-top: 10px; padding: 9px 11px; background: rgba(248,250,252,.72); }
+.chat-input-area { border-color: rgba(0,112,186,.35); }
+.site-footer { background: linear-gradient(120deg, rgba(0,48,135,.92), rgba(0,112,186,.84)); }
+.footer-orbit span { box-shadow: 0 0 18px rgba(139,216,255,.8); }
+body {
+    background:
+        radial-gradient(circle at 8% 0%, rgba(0,156,222,.08), transparent 28rem),
+        radial-gradient(circle at 92% 10%, rgba(0,48,135,.06), transparent 24rem),
+        var(--bg-app);
+}
+@supports not (backdrop-filter: blur(1px)) {
+    .sidebar, .top-bar, .card-surface, .kpi-card, .site-footer, .user-profile, .license-tag, .chat-input-area { background: #fff; }
+}
+
 @media (max-width: 640px) {
     .kpi-grid,
     .whatif-controls,
