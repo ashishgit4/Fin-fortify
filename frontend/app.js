@@ -28,6 +28,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initFileIngestion();
     initWhatIfSliders();
     initProtectionWorkspace();
+    window.addEventListener('focus', fetchDashboardData);
 
     document.getElementById('btn-run-simulation').addEventListener('click', runWhatIfSimulation);
     document.getElementById('btn-reset-simulation').addEventListener('click', resetWhatIf);
@@ -133,8 +134,22 @@ function initProtectionWorkspace() {
 }
 
 function numberValue(id) {
-    const value = Number(document.getElementById(id)?.value || 0);
-    return Number.isFinite(value) ? Math.max(0, value) : 0;
+    const input = document.getElementById(id);
+    const value = Number(input?.value);
+    if (!input || input.value.trim() === '' || !Number.isFinite(value) || value < 0 || !input.checkValidity()) {
+        throw new Error('Enter a valid value for ' + (input?.labels?.[0]?.textContent || id));
+    }
+    return value;
+}
+
+async function apiData(response) {
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+        const detail = data?.detail;
+        throw new Error(Array.isArray(detail) ? detail.map(item => `${item.loc.join('.')}: ${item.msg}`).join('; ') : detail || `API request failed (HTTP ${response.status}).`);
+    }
+    if (data === null) throw new Error('API returned an invalid response.');
+    return data;
 }
 
 async function runProtectionAnalysis() {
@@ -156,11 +171,10 @@ async function runProtectionAnalysis() {
         const response = await fetch(`${API_BASE}/protection/insurance-gap`, {
             method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
         });
-        if (!response.ok) throw new Error("Protection analysis failed");
-        const data = await response.json();
+        const data = await apiData(response);
         const summaryData = data.summary || {};
         const kpiResponse = await fetch(`${API_BASE}/kpis`);
-        const kpis = kpiResponse.ok ? await kpiResponse.json() : {};
+        const kpis = await apiData(kpiResponse);
         const scoreResponse = await fetch(`${API_BASE}/protection/score`, {
             method: "POST", headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -170,7 +184,7 @@ async function runProtectionAnalysis() {
                 monthly_expenses: Number(kpis.avg_monthly_expense || 0)
             })
         });
-        const score = scoreResponse.ok ? await scoreResponse.json() : null;
+        const score = await apiData(scoreResponse);
         document.getElementById("protection-score").textContent = score ? `${score.score}/100 · ${score.label}` : `${Math.max(0, 100 - Number(summaryData.weighted_gap_percent || 0)).toFixed(0)}% covered`;
         summary.innerHTML = `
             <div class="protection-summary-metrics"><strong>${formatINR(summaryData.total_uncovered_exposure)}</strong><span>estimated uncovered exposure</span></div>
@@ -180,8 +194,8 @@ async function runProtectionAnalysis() {
             <ul>${(summaryData.review_priority || []).map(item => `<li>${escapeHTML(item)}</li>`).join("") || "<li>No uncovered exposure entered.</li>"}</ul>
             <p class="text-small text-secondary">${escapeHTML(data.assumptions?.disclaimer || "Illustrative estimate only.")}</p>`;
         if (status) status.textContent = "Analysis updated from your synthetic assumptions.";
-    } catch (_error) {
-        if (status) status.textContent = "Unable to calculate protection gaps. Verify backend status.";
+    } catch (error) {
+        if (status) status.textContent = error.message;
     }
 }
 
@@ -197,11 +211,10 @@ async function runCrisisSimulation() {
                 recovery_months: Math.round(numberValue("crisis-months"))
             })
         });
-        if (!response.ok) throw new Error("Crisis simulation failed");
-        const data = await response.json();
+        const data = await apiData(response);
         result.innerHTML = `<strong>Stressed monthly net: ${formatINR(data.stressed.monthly_net)}</strong><br><span>Cash difference at recovery: ${formatINR(data.impact.cash_difference_at_recovery)}</span><br><span class="text-small">${escapeHTML(data.disclaimer)}</span>`;
-    } catch (_error) {
-        result.textContent = "Unable to run stress test. Verify backend status.";
+    } catch (error) {
+        result.textContent = error.message;
     }
 }
 
@@ -236,13 +249,14 @@ async function fetchDashboardData() {
     if (errorBanner) errorBanner.hidden = true;
 
     try {
-        const [kpisRes, txRes, forecastRes] = await Promise.all([
+        const [kpisRes, txRes, forecastRes, historyRes] = await Promise.all([
             fetch(`${API_BASE}/kpis`),
             fetch(`${API_BASE}/transactions`),
-            fetch(`${API_BASE}/forecast`)
+            fetch(`${API_BASE}/forecast`),
+            fetch(`${API_BASE}/transactions/monthly`)
         ]);
 
-        if (!kpisRes.ok || !txRes.ok || !forecastRes.ok) {
+        if (!kpisRes.ok || !txRes.ok || !forecastRes.ok || !historyRes.ok) {
             throw new Error("Backend API returned a non-200 response.");
         }
 
@@ -257,7 +271,7 @@ async function fetchDashboardData() {
         renderAdvisory(kpis);
 
         _baseForecastCache = forecasts;
-        buildChart(transactions, forecasts);
+        buildChart(await apiData(historyRes), forecasts);
         buildWhatIfChart(forecasts, forecasts);
     } catch (err) {
         console.error("Failed to load dashboard data:", err);
@@ -287,6 +301,7 @@ function clearSkeletons() {
 // ─── RENDER KPIs (4 cards) ───────────────────────────────────────────────────
 function renderKPIs(kpis) {
     clearSkeletons();
+    document.getElementById('kpi-cashflow').title = kpis.cash_flow_period || '';
 
     document.getElementById("kpi-cash").textContent =
         formatINR(kpis.current_cash);
@@ -373,7 +388,7 @@ function renderAdvisory(kpis) {
         items.push({
             type: "green",
             icon: iconCheck,
-            text: `**Cash Flow Positive:** Net income is positive. Runway is infinite under stable operations.`
+            text: `**No recent net burn:** The trailing three-month ledger has no net outflow. This does not guarantee future liquidity.`
         });
     }
 
@@ -892,6 +907,7 @@ function initFileIngestion() {
                 const s = data.summary;
                 statusDiv.innerHTML = `
                     <span class="text-success"><strong>Ingestion Successful</strong></span><br>
+                    <span>${escapeHTML(data.message)}</span><br>
                     <span class="text-small text-secondary">
                         Inserted: <strong>${escapeHTML(s.inserted)}</strong> |
                         Duplicates: <strong>${escapeHTML(s.duplicates)}</strong> |

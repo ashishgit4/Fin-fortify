@@ -20,6 +20,7 @@ class CashFlowForecaster:
                 type,
                 SUM(amount) as total
             FROM transactions
+            WHERE date <= date('now')
             GROUP BY month, type
             ORDER BY month ASC
         """
@@ -48,6 +49,11 @@ class CashFlowForecaster:
         if 'expense' not in pivoted.columns:
             pivoted['expense'] = 0.0
             
+        # Include zero-activity months; gaps must not compress the trend axis.
+        pivoted.index = pd.PeriodIndex(pivoted.index, freq='M')
+        pivoted = pivoted.reindex(pd.period_range(pivoted.index.min(), pivoted.index.max(), freq='M'), fill_value=0)
+        pivoted.index = pivoted.index.astype(str)
+        pivoted.index.name = 'month'
         pivoted = pivoted.reset_index()
         
         n_months = len(pivoted)
@@ -104,7 +110,7 @@ class CashFlowForecaster:
         for i in range(1, 13):
             # Calculate next month date
             # Adding ~30 days and setting to first of the month
-            next_date = last_date + timedelta(days=31 * i)
+            next_date = last_date + pd.DateOffset(months=i)
             next_month_str = next_date.strftime("%Y-%m")
             
             trend_val = n_months + i - 1
@@ -163,8 +169,8 @@ class CashFlowForecaster:
     @classmethod
     def _fallback_forecast(cls, pivoted: pd.DataFrame) -> list:
         """Fallback forecasting using standard moving averages if historical data is limited."""
-        avg_inc = float(pivoted['income'].mean()) if 'income' in pivoted.columns else 2000.0
-        avg_exp = float(pivoted['expense'].mean()) if 'expense' in pivoted.columns else 1500.0
+        avg_inc = float(pivoted['income'].mean()) if 'income' in pivoted.columns else 0.0
+        avg_exp = float(pivoted['expense'].mean()) if 'expense' in pivoted.columns else 0.0
         
         last_month_str = pivoted['month'].iloc[-1] if not pivoted.empty else datetime.now().strftime("%Y-%m")
         last_date = datetime.strptime(last_month_str + "-01", "%Y-%m-%d")
@@ -175,7 +181,7 @@ class CashFlowForecaster:
         cursor.execute("DELETE FROM forecasts")
         
         for i in range(1, 13):
-            next_date = last_date + timedelta(days=31 * i)
+            next_date = last_date + pd.DateOffset(months=i)
             next_month_str = next_date.strftime("%Y-%m")
             
             net = avg_inc - avg_exp

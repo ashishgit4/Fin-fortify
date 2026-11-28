@@ -113,7 +113,7 @@ def test_upload_over_old_limit_accepted():
     from unittest.mock import patch
     assert MAX_CSV_BYTES == 100_000_000
     assert MAX_UPLOAD_REQUEST_BYTES > MAX_CSV_BYTES
-    with patch.object(ETLIngestor, "ingest_csv_stream", return_value={"processed": 0, "inserted": 0}) as parser, patch("app.main.CashFlowForecaster.train_and_forecast", return_value=[]):
+    with patch.object(ETLIngestor, "ingest_csv_stream", return_value={"processed": 1, "inserted": 1, "duplicates": 0}) as parser, patch("app.main.CashFlowForecaster.train_and_forecast", return_value=[]):
         response = TestClient(app).post("/api/ingest", files={"file": ("test.csv", b"x" * 2_000_001)})
         assert response.status_code == 200
         parser.assert_called_once()

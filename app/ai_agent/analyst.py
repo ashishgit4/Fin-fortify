@@ -16,13 +16,13 @@ class AIFinancialAnalyst:
         cursor = conn.cursor()
         
         # Calculate cash balances
-        # Add initial ₹40,000 seed capital as baseline
-        initial_capital = 40000.0
+        # Opening capital must be recorded in the ledger, never invented.
+        initial_capital = 0.0
         
-        cursor.execute("SELECT SUM(amount) FROM transactions WHERE type = 'income'")
+        cursor.execute("SELECT SUM(amount) FROM transactions WHERE type = 'income' AND date <= date('now')")
         total_income = cursor.fetchone()[0] or 0.0
         
-        cursor.execute("SELECT SUM(amount) FROM transactions WHERE type = 'expense'")
+        cursor.execute("SELECT SUM(amount) FROM transactions WHERE type = 'expense' AND date <= date('now')")
         total_expense = cursor.fetchone()[0] or 0.0
         
         current_cash = initial_capital + total_income - total_expense
@@ -33,15 +33,16 @@ class AIFinancialAnalyst:
             FROM transactions 
             WHERE type = 'expense' 
             AND date >= date('now', '-3 month')
+            AND date <= date('now')
         """)
         recent_expenses_sum = cursor.fetchone()[0] or 0.0
-        recent_monthly_expense = recent_expenses_sum / 3.0 if recent_expenses_sum > 0 else 1500.0
+        recent_monthly_expense = recent_expenses_sum / 3.0
         
         # Net monthly cash flow (average of past 3 months)
         cursor.execute("""
             SELECT 
-                (SELECT SUM(amount) FROM transactions WHERE type = 'income' AND date >= date('now', '-3 month')) -
-                (SELECT SUM(amount) FROM transactions WHERE type = 'expense' AND date >= date('now', '-3 month'))
+                COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0)
+            FROM transactions WHERE date >= date('now', '-3 month') AND date <= date('now')
         """)
         net_cash_flow_row = cursor.fetchone()
         net_cash_flow_3m = (net_cash_flow_row[0] or 0.0) / 3.0 if net_cash_flow_row else 0.0
@@ -49,11 +50,10 @@ class AIFinancialAnalyst:
         # Calculate burn rate and runway
         if net_cash_flow_3m < 0:
             burn_rate = abs(net_cash_flow_3m)
-            runway = current_cash / burn_rate if burn_rate > 0 else float('inf')
+            runway = max(0, current_cash) / burn_rate
         else:
-            # If positive, runway is based on expenses in case income halts
             burn_rate = 0.0
-            runway = current_cash / recent_monthly_expense if recent_monthly_expense > 0 else float('inf')
+            runway = 0.0 if current_cash <= 0 else float('inf')
             
         # EBITDA and margins
         net_profit = total_income - total_expense
@@ -67,9 +67,11 @@ class AIFinancialAnalyst:
             "total_expense": round(total_expense, 2),
             "current_cash": round(current_cash, 2),
             "avg_monthly_expense": round(recent_monthly_expense, 2),
+            "avg_monthly_income": round(net_cash_flow_3m + recent_monthly_expense, 2),
+            "cash_flow_period": "Trailing 3 calendar months through today (UTC); future entries excluded",
             "net_cash_flow_3m": round(net_cash_flow_3m, 2),
             "burn_rate": round(burn_rate, 2),
-            "runway": round(runway, 1) if runway != float('inf') else "Infinite (Cash Positive)",
+            "runway": round(runway, 1) if runway != float('inf') else "No net burn",
             "net_profit": round(net_profit, 2),
             "net_margin_percent": round(net_margin, 2)
         }
@@ -164,7 +166,7 @@ class AIFinancialAnalyst:
             runway_str = f"{kpis['runway']} months" if isinstance(kpis['runway'], (int, float)) else kpis['runway']
             return (
                 f"**[FinFortify AI CFO Agent]**\n\n"
-                f"Your current cash balance is **₹{kpis['current_cash']:,}** (including the ₹{kpis['initial_capital']:,} seed capital).\n"
+                f"Your recorded cash balance is **₹{kpis['current_cash']:,}** (ledger income minus expenses; INR).\n"
                 f"With average monthly expenses of **₹{kpis['avg_monthly_expense']:,}** and a 3-month net cash flow of **₹{kpis['net_cash_flow_3m']:,}/month**:\n"
                 f"- **Runway:** {runway_str}.\n"
                 f"- **Burn Rate:** ₹{kpis['burn_rate']:,}/month.\n\n"

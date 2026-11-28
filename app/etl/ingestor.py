@@ -67,7 +67,15 @@ class ETLIngestor:
         log_audit("INFO", "ETL", "Started financial CSV ingestion pipeline.", conn=conn)
         
         # Parse CSV
-        reader = csv.DictReader(text_stream)
+        def bounded_lines():
+            while True:
+                line = text_stream.readline(65537)
+                if not line:
+                    break
+                if len(line) > 65536:
+                    raise ValueError("CSV line exceeds 64 KiB limit.")
+                yield line
+        reader = csv.DictReader(bounded_lines(), strict=True)
         
         # In case headers are lowercase or have spaces, normalize keys
         fieldnames = [field.strip().lower() for field in (reader.fieldnames or [])]
@@ -91,6 +99,8 @@ class ETLIngestor:
             
             date = normalized_row.get("date", "").strip()
             tx_type = normalized_row.get("type", "").strip().lower()
+            if tx_type == "revenue":
+                tx_type = "income"
             amount_str = normalized_row.get("amount", "").strip()
             category = normalized_row.get("category", "").strip()
             description = normalized_row.get("description", "").strip()

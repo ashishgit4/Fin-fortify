@@ -5,8 +5,10 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
-    healthCheckPath: /api/system/status
+    healthCheckPath: /api/system/health
     envVars:
+      - key: AFIS_PUBLIC_DEMO
+        value: "true"
       - key: PYTHON_VERSION
         value: 3.13.2
       - key: AFIS_DATABASE_PATH
