@@ -17,7 +17,7 @@ if not exist "run.py" (
 )
 
 echo Starting FinFortify AI ^(Protect. Predict. Prosper.^)...
-".venv\Scripts\python.exe" run.py
+".venv\Scripts\python.exe" run.py --background --open-browser
 set "EXIT_CODE=!errorlevel!"
 if !EXIT_CODE! neq 0 (
     echo.
