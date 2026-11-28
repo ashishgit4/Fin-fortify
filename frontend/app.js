@@ -554,8 +554,7 @@ function initWhatIfSliders() {
 
     function updateDisplay(slider, displayEl) {
         const val = parseFloat(slider.value);
-        const prefix = val > 0 ? '+' : '';
-        displayEl.textContent = `${prefix}${val}%`;
+        displayEl.value = String(val);
         displayEl.className = 'slider-value' + (val < 0 ? ' negative' : val > 0 ? ' positive' : '');
         updateSliderTrack(slider);
     }
@@ -574,6 +573,19 @@ function initWhatIfSliders() {
 
     updateSliderTrack(incomeSlider);
     updateSliderTrack(expenseSlider);
+
+    [[incomeSlider, incomeDisplay], [expenseSlider, expenseDisplay]].forEach(([slider, field]) => {
+        field.addEventListener("input", () => {
+            if (field.value === "") return;
+            const value = Number(field.value);
+            if (!Number.isFinite(value)) return;
+            slider.value = String(Math.max(-50, Math.min(50, value)));
+            updateDisplay(slider, field);
+            clearTimeout(whatifDebounceTimer);
+            whatifDebounceTimer = setTimeout(runWhatIfSimulation, 280);
+        });
+        field.addEventListener("change", () => updateDisplay(slider, field));
+    });
 }
 
 async function runWhatIfSimulation() {
@@ -612,8 +624,8 @@ async function runWhatIfSimulation() {
 function resetWhatIf() {
     document.getElementById("income-slider").value = 0;
     document.getElementById("expense-slider").value = 0;
-    document.getElementById("income-delta-display").textContent = "0%";
-    document.getElementById("expense-delta-display").textContent = "0%";
+    document.getElementById("income-delta-display").value = "0";
+    document.getElementById("expense-delta-display").value = "0";
     document.getElementById("income-delta-display").className = "slider-value";
     document.getElementById("expense-delta-display").className = "slider-value";
     document.getElementById("whatif-status").textContent = "";

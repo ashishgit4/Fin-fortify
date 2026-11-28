@@ -237,7 +237,7 @@
                             <div class="slider-group">
                                 <div class="slider-label">
                                     <label for="income-slider">Revenue Change</label>
-                                    <span class="slider-value" id="income-delta-display">0%</span>
+                                    <span class="scenario-field"><input class="slider-value" id="income-delta-display" type="number" min="-50" max="50" step="1" value="0" aria-label="Revenue change percentage"><span>%</span></span>
                                 </div>
                                 <input type="range" id="income-slider" class="whatif-slider" min="-50" max="50" value="0" step="1">
                                 <div class="slider-scale"><span>-50%</span><span>0%</span><span>+50%</span></div>
@@ -245,7 +245,7 @@
                             <div class="slider-group">
                                 <div class="slider-label">
                                     <label for="expense-slider">Expense Change</label>
-                                    <span class="slider-value" id="expense-delta-display">0%</span>
+                                    <span class="scenario-field"><input class="slider-value" id="expense-delta-display" type="number" min="-50" max="50" step="1" value="0" aria-label="Expense change percentage"><span>%</span></span>
                                 </div>
                                 <input type="range" id="expense-slider" class="whatif-slider" min="-50" max="50" value="0" step="1">
                                 <div class="slider-scale"><span>-50%</span><span>0%</span><span>+50%</span></div>
@@ -514,13 +514,16 @@
                 </section>
             </div>
             <footer class="site-footer" aria-label="FinFortify footer">
-                <div><strong>FinFortify AI</strong><span>Protect. Predict. Prosper.</span></div>
-                <div class="footer-orbit" aria-hidden="true"><span></span><span></span><span></span></div>
-                <small>Local-first · Synthetic data · MIT / AFIS attribution preserved</small>
+                <div id="skiper39-root" class="footer-crowd" aria-hidden="true"></div>
+                <div class="footer-content">
+                    <div class="footer-heading"><span>FinFortify AI</span><h2>Your business.<br>Your future.</h2></div>
+                    <div class="footer-bottom"><span>Protect. Predict. Prosper.</span><small>Local-first · Synthetic data · MIT / AFIS · Skiper UI · Open Peeps</small></div>
+                </div>
             </footer>
         </main>
     </div>
 
     <script src="app.js"></script>
+    <script defer src="vendor/skiper39/footer.js"></script>
 </body>
 </html>
