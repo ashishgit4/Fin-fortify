@@ -41,7 +41,13 @@ async def local_browser_guard(request: Request, call_next):
     parsed = urlsplit(origin or "")
     deployment_origin = "https://" + os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
     local_origin = origin is None or (parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "localhost"} and not parsed.username) or origin == deployment_origin
-    if (not local_origin) or (request.headers.get("sec-fetch-site") == "cross-site" and origin is None):
+    public_navigation = (
+        request.method in {"GET", "HEAD"}
+        and request.url.path in {"/", "/static/index.html"}
+        and request.headers.get("sec-fetch-mode") == "navigate"
+        and request.headers.get("sec-fetch-dest") == "document"
+    )
+    if ((not local_origin) or (request.headers.get("sec-fetch-site") == "cross-site" and origin is None)) and not public_navigation:
         return JSONResponse({"detail": "Origin not allowed."}, status_code=403)
     if request.method == "POST":
         if request.url.path == "/api/ingest" and os.environ.get("AFIS_PUBLIC_DEMO", "").lower() == "true":
