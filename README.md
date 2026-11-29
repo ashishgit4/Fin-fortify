@@ -26,8 +26,9 @@
    cd FinFortify-AI
    ```
 2. Run **`SETUP.bat`** to create `.venv` and install all dependencies automatically.
-3. Run **`START.bat`** (or `.\.venv\Scripts\python.exe run.py`) to start the local server.
+3. Run **`START.bat`** to start a persistent local server and open its dashboard. Closing the launcher does not stop the server. For a foreground server, use `.\.venv\Scripts\python.exe run.py` and keep that terminal open.
 4. Open **`http://127.0.0.1:8000/static/index.html`** (or `http://localhost:8000/`) in your browser.
+   For a different port, use `.\.venv\Scripts\python.exe run.py --background --port 8767`. Always use the URL printed by the launcher. Background logs are in `.temp/server.log`; an existing healthy server is reused. Stop it using its printed PID in Task Manager. Invalid ports or failed startup report an error instead of silently selecting another port.
 
 For full installation, manual commands, and troubleshooting instructions, see [SETUP_GUIDE.md](SETUP_GUIDE.md).
 

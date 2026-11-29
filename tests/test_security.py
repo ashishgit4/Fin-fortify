@@ -23,6 +23,32 @@ def test_cross_origin_rejected(headers):
     assert TestClient(app).get("/api/transactions", headers=headers).status_code == 403
 
 
+@pytest.mark.parametrize("path", ["/", "/static/index.html"])
+@pytest.mark.parametrize("method", ["get", "head"])
+def test_shared_link_top_level_navigation_allowed(path, method):
+    response = getattr(TestClient(app), method)(path, headers={
+        "Origin": "https://mail.example",
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+    })
+    assert response.status_code == 200
+
+
+def test_direct_homepage_navigation_allowed():
+    assert TestClient(app).get("/").status_code == 200
+
+
+def test_shared_link_api_request_still_rejected():
+    response = TestClient(app).get("/api/transactions", headers={
+        "Origin": "https://mail.example",
+        "Sec-Fetch-Site": "cross-site",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+    })
+    assert response.status_code == 403
+
+
 def test_untrusted_host_rejected():
     assert TestClient(app).get("/api/kpis", headers={"Host": "untrusted.example"}).status_code == 400
 
